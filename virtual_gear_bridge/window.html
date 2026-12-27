@@ -22,7 +22,11 @@
   [hidden] { display: none !important; }
   h1 { font-size: 22px; font-weight: 600; line-height: 1.25; }
   .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  #title { color: var(--paint); }
+  #title.on { color: var(--go); }
   #hint { color: var(--dust); margin-top: 4px; min-height: 44px; }
+  #hint.todo { color: var(--chalk); }
+  #hint.todo b { color: var(--paint); font-weight: 600; }
   button {
     font: inherit; color: var(--chalk); background: var(--panel); cursor: pointer;
     border: 1px solid #6b757c; border-radius: 8px; padding: 6px 14px;
@@ -272,6 +276,16 @@
     state = s;
     const [title, hint] = headline(s);
     text("title", title); text("hint", hint);
+    // The one thing left for the rider to do: make it stand out, the trainer's name most.
+    const todo = !!s?.kickr && !s.app_connected;
+    $("hint").classList.toggle("todo", todo);
+    if (todo) {
+      const [before, after] = hint.split(s.name), name = document.createElement("b");
+      name.textContent = s.name;
+      $("hint").replaceChildren(before, name, after);
+    }
+    // Green only when all is connected and the app has sent a gear.
+    $("title").classList.toggle("on", !!s?.kickr && s.app_connected && s.ratio !== null);
     $("app").classList.toggle("on", !!s?.app_connected);
     $("kickr").classList.toggle("on", !!s?.kickr);
     text("power", s?.power ?? "–"); text("cadence", s?.cadence ?? "–");
