@@ -72,6 +72,9 @@ You can also [build the installer yourself](docs/development.md#build-the-instal
 | Power, Cadence | `KICKR V5 Virtual`, or your bike's own sensors |
 | Remote control | Zwift Click V2 |
 
+Don't choose the real KICKR here: the app is already using it, and its power and cadence come
+through `KICKR V5 Virtual`.
+
 Then, on the smart trainer, turn on **Virtual Shifting** (it needs a paired Click) and open
 **Customize** next to it:
 

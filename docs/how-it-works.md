@@ -84,6 +84,8 @@ Power and cadence don't have to come from the KICKR. If your bike has its own Bl
 meter or cadence sensor, choose it for **Power** or **Cadence** in Rouvy.
 
 - It talks to Rouvy directly, not through this app, and needs no translation.
+- Don't choose the real KICKR here: the app is already using it, and its power and cadence come
+  through `KICKR V5 Virtual`.
 - `KICKR V5 Virtual` must stay the **Smart trainer**, or hills and gears won't work.
 - The app's window always shows the KICKR's own numbers.
 
