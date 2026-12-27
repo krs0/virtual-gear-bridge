@@ -379,6 +379,27 @@
   for (const button of document.querySelectorAll(".close"))
     button.addEventListener("click", () => button.closest("dialog").close());
 
+  // Keep the window as tall as its content, so it needs no scrollbar. One appears only
+  // when the content really doesn't fit: on a small screen, or in a window made smaller.
+  let width = outerWidth;
+  const contentHeight = () => Math.ceil(document.body.getBoundingClientRect().height);
+  const scrollbar = () => {
+    document.documentElement.style.overflowY = contentHeight() > innerHeight + 2 ? "auto" : "hidden";
+  };
+  function fit() {
+    const height = Math.min(screen.availHeight, contentHeight() + outerHeight - innerHeight);
+    if (outerHeight < screen.availHeight && Math.abs(height - outerHeight) > 1) { // not maximized
+      if (Math.abs(outerWidth - width) > 4) width = outerWidth; // less is only rounding
+      document.documentElement.style.overflowY = "hidden";
+      resizeTo(width, height);
+      const below = screenY + height - (screen.availTop ?? 0) - screen.availHeight;
+      if (below > 0) moveBy(0, -below);
+    }
+    setTimeout(scrollbar, 300);
+  }
+  addEventListener("resize", () => setTimeout(scrollbar, 300));
+  new ResizeObserver(fit).observe(document.body);
+
   draw(39, 14);
   $("chainring").value = 39; $("cog-teeth").value = 14;
   show(null);
