@@ -1,8 +1,9 @@
-import asyncio
 import contextlib
 import io
 import socket
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from virtual_gear_bridge import cli
@@ -32,8 +33,31 @@ class CliTests(unittest.TestCase):
             ):
                 cli.main()
 
+    def test_the_installed_app_shows_errors_in_a_box(self):
+        async def fail(_):
+            raise RuntimeError("No local network found")
 
-class ShownAppsTests(unittest.IsolatedAsyncioTestCase):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(cli, "LOG_FILE", Path(folder, "app.log")),
+            patch.object(cli, "run_app", fail),
+            patch.object(cli.ctypes, "windll") as windows,
+            patch.object(cli.logging, "basicConfig"),
+            patch("sys.argv", ["virtual-gear-bridge"]),
+            patch("sys.stdout"),
+            patch("sys.stderr", None),
+            self.assertRaises(SystemExit),
+            self.assertLogs(cli.LOG, "ERROR"),
+        ):
+            try:
+                cli.main()
+            finally:
+                cli.sys.stderr.close()  # the log file
+        self.assertIn("No local network found", windows.user32.MessageBoxW.call_args.args)
+        windows.kernel32.CreateMutexW.assert_called_once()  # the installer looks for it
+
+
+class ChooseTests(unittest.IsolatedAsyncioTestCase):
     async def test_choosing_apps_from_the_installer(self):
         for last, chosen, hidden, now in (
             (None, ["rouvy"], ["zwift"], None),
@@ -51,49 +75,3 @@ class ShownAppsTests(unittest.IsolatedAsyncioTestCase):
                 save_hidden.assert_called_once_with(hidden)
                 saved = [call.args[0] for call in save_app.call_args_list]
                 self.assertEqual(saved, [now] if now else [])
-
-    async def test_turning_off_the_app_in_use_switches_to_the_other(self):
-        test = self
-
-        class FakeWindow:
-            def __init__(self, page, state, change):
-                self.state, self.change = state, change
-
-            async def __aenter__(self):
-                return self
-
-            async def __aexit__(self, *_):
-                pass
-
-            async def show(self):
-                test.assertEqual(self.state()["shown"], ["rouvy", "zwift"])
-                for bad in ([], ["other"], "rouvy", None):
-                    with test.assertRaises(ValueError):
-                        await self.change({"shown": bad})
-                await self.change({"shown": ["zwift"]})
-                test.assertEqual(self.state()["app"], "zwift")
-                test.assertEqual(self.state()["shown"], ["zwift"])
-                await self.change({"shown": ["rouvy", "zwift"]})
-                test.assertEqual(self.state()["app"], "zwift")
-                test.assertEqual(self.state()["shown"], ["rouvy", "zwift"])
-
-        async def relay(*_):
-            await asyncio.Event().wait()
-
-        async def advertise(*_):
-            pass
-
-        with socket.create_server(("127.0.0.1", 0)) as free:
-            port = str(free.getsockname()[1])
-        argv = ["app", "--for", "rouvy", "--address", "127.0.0.1", "--port", port]
-        with (
-            patch.object(cli, "Window", FakeWindow),
-            patch.object(cli, "_relay", relay),
-            patch("virtual_gear_bridge.dircon.DirconServer.advertise", advertise),
-            patch.object(cli.settings, "load_hidden_apps", return_value=[]),
-            patch.object(cli.settings, "save_app") as save_app,
-            patch.object(cli.settings, "save_hidden_apps") as save_hidden,
-        ):
-            await cli.run_app(cli.build_parser().parse_args(argv))
-        save_app.assert_called_once_with("zwift")
-        self.assertEqual([call.args[0] for call in save_hidden.call_args_list], [["rouvy"], []])

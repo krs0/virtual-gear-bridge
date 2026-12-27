@@ -60,6 +60,7 @@ python -m virtual_gear_bridge ride --gear 42x14
 | `gears.py` | gear ratio to wheel size |
 | `bridge.py` | keeps the KICKR in the state the training app asked for |
 | `kickr.py`, `wahoo.py` | KICKR connection and commands |
+| `controller.py` | what the window shows, and what you can change in it |
 | `window.py`, `window.html` | the window, a page served only to this computer |
 | `settings.py` | remembers the gear, the training app and which apps are turned off in `.virtual-gear-bridge.json` in your home folder |
 | `cli.py` | the commands above |
@@ -77,6 +78,14 @@ Run the tests:
 ```powershell
 python -m unittest
 ```
+
+They need no trainer and no training app:
+
+- **Each module** has its own tests.
+- **The window's page** runs in Edge, without showing it (`test_page.py`).
+- **The whole app** runs with a pretend KICKR, training app and window (`test_whole_app.py`). The
+  pretend parts are in `pretend.py`.
+- **A recorded Rouvy ride** is played back, with the real KICKR's answers (`test_rouvy_ride.py`).
 
 ## Build the installer
 

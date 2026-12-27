@@ -14,6 +14,7 @@ from pathlib import Path
 from . import settings
 from .apps import APPS, DEFAULT_APP, TrainingApp
 from .bridge import Bridge
+from .controller import Controller
 from .dircon import local_ipv4_address
 from .gears import PhysicalGear
 from .kickr import Kickr
@@ -59,54 +60,23 @@ async def run_ride(args: argparse.Namespace) -> None:
 
 async def run_app(args: argparse.Namespace) -> None:
     bridge = _bridge(args)
-    hidden = settings.load_hidden_apps()
+    async with _host(args, bridge.handle) as host:
+        controller = Controller(bridge, host)
 
-    def shown() -> list[str]:
-        return [key for key in APPS if key not in hidden or key == host.trainer.app.key]
+        def page() -> bytes:
+            return render_page(controller.app, APPS.values(), controller.shown())
 
-    async def use(app: TrainingApp) -> None:
-        if app is not host.trainer.app:
-            await host.use(app)
-            settings.save_app(app.key)
-
-    async def change(values: dict) -> None:
-        nonlocal hidden
-        if "shown" in values:
-            wanted = values["shown"]
-            if not isinstance(wanted, list) or not any(key in wanted for key in APPS):
-                raise ValueError("at least one training app has to stay on")
-            if host.trainer.app.key not in wanted:
-                await use(next(app for key, app in APPS.items() if key in wanted))
-            hidden = [key for key in APPS if key not in wanted]
-            settings.save_hidden_apps(hidden)
-        if "app" in values:
-            app = APPS.get(str(values["app"]))
-            if app is None:
-                raise ValueError("unknown training app")
-            await use(app)
-        if "gear" in values:
-            gear = PhysicalGear.parse(str(values["gear"]))
-            bridge.use_gear(gear)
-            settings.save_gear(gear)
-
-    async with (
-        _host(args, bridge.handle) as host,
-        Window(
-            lambda: render_page(host.trainer.app, APPS.values(), shown()),
-            lambda: _window_state(bridge, host.trainer) | {"shown": shown()},
-            change,
-        ) as window,
-    ):
-        relay = asyncio.create_task(_relay(bridge, host))
-        closed = asyncio.create_task(window.show())
-        try:
-            done, _ = await asyncio.wait({relay, closed}, return_when=asyncio.FIRST_COMPLETED)
-        finally:
-            relay.cancel()
-            closed.cancel()
-            await asyncio.gather(relay, closed, return_exceptions=True)
-        for task in done:
-            task.result()  # raises what went wrong, if anything
+        async with Window(page, controller.state, controller.change) as window:
+            relay = asyncio.create_task(_relay(bridge, host))
+            closed = asyncio.create_task(window.show())
+            try:
+                done, _ = await asyncio.wait({relay, closed}, return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                relay.cancel()
+                closed.cancel()
+                await asyncio.gather(relay, closed, return_exceptions=True)
+            for task in done:
+                task.result()  # raises what went wrong, if anything
 
 
 async def run_choose(args: argparse.Namespace) -> None:
@@ -114,23 +84,6 @@ async def run_choose(args: argparse.Namespace) -> None:
     settings.save_hidden_apps(hidden)
     if (settings.load_app() or DEFAULT_APP.key) in hidden:
         settings.save_app(args.apps[0])
-
-
-def _window_state(bridge: Bridge, trainer: VirtualTrainer) -> dict:
-    wanted, telemetry = bridge.wanted, bridge.telemetry
-    return {
-        "name": trainer.identity.name,
-        "app": trainer.app.key,
-        "app_connected": trainer.server.has_clients,
-        "kickr": bridge.connected,
-        "error": bridge.error,
-        "power": telemetry and telemetry.power,
-        "cadence": telemetry and round(telemetry.cadence),
-        "ratio": wanted.ratio,
-        "grade": wanted.grade.percent,
-        "chainring": wanted.gear.chainring,
-        "cog": wanted.gear.cog,
-    }
 
 
 async def _relay(bridge: Bridge, host: TrainerHost) -> None:

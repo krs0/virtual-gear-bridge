@@ -62,6 +62,20 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.status("GET /state", Host="evil.test"), 403)
         self.assertEqual(self.changes, [])
 
+    async def test_unknown_pages_and_too_large_requests(self):
+        self.assertEqual(await self.status("GET /other"), 404)
+        reader = await self.request("POST /change", "", **{"Content-Length": 5000})
+        self.assertEqual(await reader.read(), b"")
+
+    async def test_without_edge_the_page_opens_in_the_browser(self):
+        with (
+            mock.patch("virtual_gear_bridge.window._find_edge", return_value=None),
+            mock.patch("webbrowser.open") as browser,
+            self.assertRaises(TimeoutError),  # there it cannot tell when the page is closed
+        ):
+            await asyncio.wait_for(self.window.show(), 0.05)
+        browser.assert_called_once_with(self.window.url)
+
     async def test_edge_does_not_get_the_installers_compatibility_setting(self):
         process = mock.Mock(wait=mock.AsyncMock(), returncode=0)
         with (

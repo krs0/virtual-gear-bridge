@@ -44,6 +44,11 @@ class ZwiftSessionTests(unittest.TestCase):
         commands, _ = self.session.handle(bytes.fromhex("0418fa01"))
         self.assertEqual(commands, [])
 
+    def test_fields_of_other_kinds_are_skipped(self):
+        fixed = "09" + "00" * 8 + "15" + "00" * 4  # field 1 with 8 bytes, field 2 with 4
+        commands, _ = self.session.handle(bytes.fromhex("04" + fixed + "2a0410c0bb01"))
+        self.assertEqual(commands, [SetGearRatio(2.4)])
+
     def test_weights(self):
         commands, _ = self.session.handle(bytes.fromhex("042a0620ee0528e839"))
         self.assertEqual(commands, [SetWeight(rider=74, bike=7.5)])
