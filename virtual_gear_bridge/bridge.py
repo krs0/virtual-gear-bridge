@@ -17,6 +17,7 @@ from bleak.exc import BleakError
 from .gears import PhysicalGear
 from .model import (
     Command,
+    Release,
     SetGearRatio,
     SetGrade,
     SetWeight,
@@ -37,6 +38,8 @@ DEFAULT_WEIGHT_KG = 83.0  # until the app sends its own
 class Trainer(Protocol):
     @property
     def connected(self) -> bool: ...
+    async def take_control(self) -> None: ...
+    async def release(self) -> None: ...
     async def set_weight(self, kilograms: float) -> None: ...
     async def set_wheel(self, millimetres: float) -> None: ...
     async def set_grade(self, percent: float) -> None: ...
@@ -54,6 +57,7 @@ class Wanted:
     weight_kg: float
     grade: SetGrade = SetGrade(0)
     ratio: float | None = None
+    released: bool = False  # no training app needs the trainer
 
     @property
     def wheel(self) -> float:
@@ -73,15 +77,17 @@ class Bridge:
         self._wake = asyncio.Event()
 
     def handle(self, command: Command) -> None:
-        if isinstance(command, SetGearRatio):
-            wanted = replace(self.wanted, ratio=command.ratio)
+        if isinstance(command, Release):
+            wanted = replace(self.wanted, grade=SetGrade(0), ratio=None, released=True)
+        elif isinstance(command, SetGearRatio):
+            wanted = replace(self.wanted, ratio=command.ratio, released=False)
         elif isinstance(command, SetWeight):
             self.app_weight = command
             if self.fixed_weight:
                 return
-            wanted = replace(self.wanted, weight_kg=command.total)
+            wanted = replace(self.wanted, weight_kg=command.total, released=False)
         else:
-            wanted = replace(self.wanted, grade=command)
+            wanted = replace(self.wanted, grade=command, released=False)
         if wanted != self.wanted:
             LOG.info("%s", command)
             self._want(wanted)
@@ -112,7 +118,12 @@ class Bridge:
         while trainer.connected:
             self._wake.clear()
             wanted = self.wanted
-            if wanted != applied:
+            if wanted.released:
+                await trainer.release()
+                applied = None  # it may have forgotten everything
+            elif wanted != applied:
+                if applied is None:
+                    await trainer.take_control()
                 if applied is None or wanted.weight_kg != applied.weight_kg:
                     await trainer.set_weight(wanted.weight_kg)
                 if applied is None or wanted.wheel != applied.wheel:

@@ -7,7 +7,7 @@ from bleak.exc import BleakError
 from virtual_gear_bridge import bridge as bridge_module
 from virtual_gear_bridge.bridge import Bridge
 from virtual_gear_bridge.gears import PhysicalGear
-from virtual_gear_bridge.model import SetGearRatio, SetGrade, SetWeight, Telemetry
+from virtual_gear_bridge.model import Release, SetGearRatio, SetGrade, SetWeight, Telemetry
 
 
 class FakeTrainer:
@@ -27,6 +27,12 @@ class FakeTrainer:
         self.connected = False
         self.on_disconnect()
 
+    async def take_control(self):
+        self.calls.append("take control")
+
+    async def release(self):
+        self.calls.append("release")
+
     async def set_weight(self, kilograms):
         self.calls.append(("weight", kilograms))
 
@@ -35,6 +41,9 @@ class FakeTrainer:
 
     async def set_grade(self, percent):
         self.calls.append(("grade", percent))
+
+
+START = ["take control", ("weight", 83), ("wheel", 2070), ("grade", 0)]
 
 
 async def settle():
@@ -60,7 +69,7 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.gather(self.task, return_exceptions=True)
 
     async def test_starts_neutral(self):
-        self.assertEqual(self.trainer.calls, [("weight", 83), ("wheel", 2070), ("grade", 0)])
+        self.assertEqual(self.trainer.calls, START)
 
     async def test_weight_from_the_app_replaces_the_default(self):
         self.trainer.calls.clear()
@@ -113,7 +122,23 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
             self.trainer.drop()
             await settle()
         self.assertIsNone(self.bridge.telemetry)
-        self.assertEqual(self.trainers[1].calls, [("weight", 83), ("wheel", 1035), ("grade", 4)])
+        self.assertEqual(
+            self.trainers[1].calls,
+            ["take control", ("weight", 83), ("wheel", 1035), ("grade", 4)],
+        )
+
+    async def test_lets_go_when_the_app_leaves_and_starts_afresh_for_the_next(self):
+        self.bridge.handle(SetGrade(6))
+        self.bridge.handle(SetGearRatio(1.5))
+        await settle()
+        self.trainer.calls.clear()
+        self.bridge.handle(Release())
+        await settle()
+        self.assertEqual(self.trainer.calls, ["release"])
+        self.trainer.calls.clear()
+        self.bridge.handle(SetGrade(2))
+        await settle()
+        self.assertEqual(self.trainer.calls, START[:-1] + [("grade", 2)])
 
     async def test_technical_errors_stay_in_the_log(self):
         def fail(*_):

@@ -36,7 +36,12 @@ class SetWeight:
         return self.rider + self.bike
 
 
-Command = SetGrade | SetGearRatio | SetWeight
+@dataclass(frozen=True)
+class Release:
+    """The training app left: flat road, no virtual gear, and the trainer let go."""
+
+
+Command = SetGrade | SetGearRatio | SetWeight | Release
 
 
 class TrainerNotFound(ConnectionError):

@@ -8,7 +8,7 @@ from uuid import UUID
 from . import ftms, zwift
 from .apps import TrainingApp
 from .dircon import DirconServer, Replies
-from .model import Command, SetGrade, Telemetry
+from .model import Command, Release, Telemetry
 
 LOG = logging.getLogger(__name__)
 
@@ -64,7 +64,7 @@ class VirtualTrainer:
         return replies
 
     def _app_left(self) -> None:
-        self._on_command(SetGrade(0))  # never leave the rider on a climb
+        self._on_command(Release())  # never leave the rider on a climb
 
 
 class TrainerHost:

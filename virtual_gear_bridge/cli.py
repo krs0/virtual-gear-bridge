@@ -67,7 +67,6 @@ async def run_app(args: argparse.Namespace) -> None:
     async def use(app: TrainingApp) -> None:
         if app is not host.trainer.app:
             await host.use(app)
-            bridge.handle(SetGearRatio(None))  # the other app's gear means nothing here
             settings.save_app(app.key)
 
     async def change(values: dict) -> None:

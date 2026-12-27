@@ -8,7 +8,7 @@ from virtual_gear_bridge import ftms, zwift
 from virtual_gear_bridge.apps import APPS
 from virtual_gear_bridge.apps.rouvy import ROUVY, identity_for
 from virtual_gear_bridge.dircon import DirconServer, encode_packet
-from virtual_gear_bridge.model import SetGearRatio, SetGrade, Telemetry
+from virtual_gear_bridge.model import Release, SetGearRatio, SetGrade, Telemetry
 from virtual_gear_bridge.virtual_trainer import TrainerHost, VirtualTrainer
 
 
@@ -114,13 +114,13 @@ class VirtualTrainerTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual((await self.request(7))[0], 7)  # nothing else was queued
 
-    async def test_road_goes_flat_when_the_app_leaves(self):
+    async def test_lets_go_when_the_app_leaves(self):
         await self.request(7)
         self.writer.close()
         async with asyncio.timeout(5):
             while not self.commands:
                 await asyncio.sleep(0.01)
-        self.assertEqual(self.commands, [SetGrade(0)])
+        self.assertEqual(self.commands, [Release()])
 
 
 class TrainerHostTests(unittest.IsolatedAsyncioTestCase):
@@ -147,7 +147,7 @@ class TrainerHostTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(await asyncio.wait_for(reader.read(), 5), b"")  # disconnected
                 self.assertIs(host.trainer.app, APPS[key])
                 writer.close()
-            self.assertIn(SetGrade(0), self.commands)
+            self.assertIn(Release(), self.commands)
 
     async def test_failed_switch_keeps_the_old_app(self):
         async with TrainerHost(self.create, APPS["rouvy"]) as host:

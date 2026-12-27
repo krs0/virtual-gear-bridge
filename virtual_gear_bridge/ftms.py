@@ -25,7 +25,7 @@ SENSOR_LOCATION = bluetooth_uuid(0x2A5D)
 POWER_MEASUREMENT = bluetooth_uuid(0x2A63)
 POWER_FEATURE = bluetooth_uuid(0x2A65)
 
-_REQUEST_CONTROL, _RESET, _START, _STOP, _SIMULATION = 0x00, 0x01, 0x07, 0x08, 0x11
+REQUEST_CONTROL, RESET, _START, _STOP, _SIMULATION = 0x00, 0x01, 0x07, 0x08, 0x11
 _SUCCESS, _NOT_SUPPORTED, _INVALID_PARAMETER = 0x01, 0x02, 0x03
 
 
@@ -41,9 +41,16 @@ def handle_control_point(data: bytes) -> tuple[Command | None, bytes]:
         command = SetGrade(struct.unpack_from("<h", data, 3)[0] / 100)
     elif opcode == _SIMULATION:
         result = _INVALID_PARAMETER
-    elif opcode not in (_REQUEST_CONTROL, _RESET, _START, _STOP):
+    elif opcode not in (REQUEST_CONTROL, RESET, _START, _STOP):
         result = _NOT_SUPPORTED
     return command, bytes([0x80, opcode, result])
+
+
+def parse_control_point_response(response: bytes) -> tuple[int, bool] | None:
+    """(opcode, accepted) for a command response, None for anything else."""
+    if len(response) < 3 or response[0] != 0x80:
+        return None
+    return response[1], response[2] == _SUCCESS
 
 
 def encode_indoor_bike_data(telemetry: Telemetry) -> bytes:
