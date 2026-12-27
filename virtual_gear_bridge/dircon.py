@@ -166,8 +166,12 @@ class DirconServer:
         self, writer: asyncio.StreamWriter, characteristic: UUID, value: bytes
     ) -> None:
         if characteristic in self._clients.get(writer, ()):
-            writer.write(encode_packet(Message.NOTIFICATION, 0, characteristic.bytes + value))
-            await writer.drain()
+            await self._send_value(writer, characteristic, value)
+
+    @staticmethod
+    async def _send_value(writer: asyncio.StreamWriter, characteristic: UUID, value: bytes) -> None:
+        writer.write(encode_packet(Message.NOTIFICATION, 0, characteristic.bytes + value))
+        await writer.drain()
 
     async def _serve_client(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
@@ -198,7 +202,8 @@ class DirconServer:
                 await writer.drain()
                 for characteristic, value in replies:
                     LOG.debug("-> notify %s %s", characteristic, value.hex(" "))
-                    await self._notify_client(writer, characteristic, value)
+                    # Zwift waits for these without having subscribed to them.
+                    await self._send_value(writer, characteristic, value)
         except (asyncio.IncompleteReadError, OSError):
             pass
         finally:

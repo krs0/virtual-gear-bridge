@@ -89,6 +89,11 @@ class VirtualTrainerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((message, payload[:16]), (6, zwift.RESPONSE.bytes))
         self.assertEqual(self.commands, [SetGearRatio(2.4)])
 
+    async def test_greeting_is_answered_without_a_subscription(self):
+        await self.request(4, zwift.CONTROL.bytes + b"RideOn\x02\x04")
+        _, _, _, payload = await self.receive()
+        self.assertEqual(payload, zwift.RESPONSE.bytes + b"RideOn\x02\x00")
+
     async def test_grade_over_ftms(self):
         await self.subscribe(ftms.CONTROL_POINT)
         await self.request(4, ftms.CONTROL_POINT.bytes + bytes.fromhex("11 0000 f401 28 33"))
