@@ -1,14 +1,14 @@
 """Zwift's trainer protocol: the channel that carries virtual gears.
 
 Standard FTMS has no notion of a gear, so apps use this service instead. A
-message is one type byte followed by a protobuf. The app writes gear ratio,
-grade and target power; the trainer reports riding data and confirms gears.
+message is one type byte followed by a protobuf. The app writes gear ratio
+and grade; the trainer reports riding data and confirms gears.
 """
 
 from collections.abc import Iterator
 from uuid import UUID
 
-from .model import Command, SetGearRatio, SetGrade, SetPower, SetWeight, Telemetry
+from .model import Command, SetGearRatio, SetGrade, SetWeight, Telemetry
 
 
 def _zwift_uuid(number: int) -> UUID:
@@ -101,9 +101,8 @@ def _integer(fields: Fields, number: int) -> int | None:
 def decode_command(body: bytes) -> list[Command]:
     fields = decode_fields(body)
     commands: list[Command] = []
-    watts = _integer(fields, 3)
-    if watts is not None:
-        commands.append(SetPower(watts))
+    # Field 3 is a target power, for ERG. This app is for gears, so it is left out: Rouvy
+    # sends 100 W when a ride ends, and the KICKR would brake with nobody pedalling.
     zigzag = _integer(_message(fields, 4), 2)  # grade in 0.01 %
     if zigzag is not None:
         commands.append(SetGrade(((zigzag >> 1) ^ -(zigzag & 1)) / 100))

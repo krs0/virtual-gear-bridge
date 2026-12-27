@@ -6,7 +6,7 @@ from uuid import UUID
 CONTROL = UUID("a026e005-0a7d-4ab3-97fa-f1500f9feb8b")
 
 UNLOCK = bytes([0x20, 0xEE, 0xFC])
-_ERG, _SIM, _GRADE, _WHEEL = 0x42, 0x43, 0x46, 0x48
+_SIM, _GRADE, _WHEEL = 0x43, 0x46, 0x48
 
 _ROLLING_RESISTANCE = 0.004
 _WIND_RESISTANCE = 0.4  # kg/m
@@ -14,10 +14,6 @@ _WIND_RESISTANCE = 0.4  # kg/m
 
 def _uint16(value: float) -> int:
     return min(max(round(value), 0), 0xFFFF)
-
-
-def erg(watts: int) -> bytes:
-    return struct.pack("<BH", _ERG, _uint16(watts))
 
 
 def simulation(weight_kg: float) -> bytes:

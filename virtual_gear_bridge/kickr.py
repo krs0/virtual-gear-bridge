@@ -75,14 +75,10 @@ class Kickr:
         self._simulating = False
 
     async def set_grade(self, percent: float) -> None:
-        if not self._simulating:  # needed once, and again after ERG or a new weight
+        if not self._simulating:  # needed once, and again after a new weight
             await self._send(wahoo.simulation(self._weight_kg))
             self._simulating = True
         await self._send(wahoo.grade(percent))
-
-    async def set_power(self, watts: int) -> None:
-        self._simulating = False
-        await self._send(wahoo.erg(watts))
 
     async def _send(self, command: bytes) -> None:
         acknowledged = asyncio.get_running_loop().create_future()

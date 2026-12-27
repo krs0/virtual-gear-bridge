@@ -7,7 +7,7 @@ from bleak.exc import BleakError
 from virtual_gear_bridge import bridge as bridge_module
 from virtual_gear_bridge.bridge import Bridge
 from virtual_gear_bridge.gears import PhysicalGear
-from virtual_gear_bridge.model import SetGearRatio, SetGrade, SetPower, SetWeight, Telemetry
+from virtual_gear_bridge.model import SetGearRatio, SetGrade, SetWeight, Telemetry
 
 
 class FakeTrainer:
@@ -35,9 +35,6 @@ class FakeTrainer:
 
     async def set_grade(self, percent):
         self.calls.append(("grade", percent))
-
-    async def set_power(self, watts):
-        self.calls.append(("power", watts))
 
 
 async def settle():
@@ -100,10 +97,10 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.trainer.calls, [("wheel", 1035), ("grade", 0)])
 
     async def test_repeated_commands_are_not_resent(self):
-        self.bridge.handle(SetPower(200))
+        self.bridge.handle(SetGrade(3))
         await settle()
         self.trainer.calls.clear()
-        self.bridge.handle(SetPower(200))
+        self.bridge.handle(SetGrade(3))
         await settle()
         self.assertEqual(self.trainer.calls, [])
 

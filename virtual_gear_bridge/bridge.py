@@ -19,7 +19,6 @@ from .model import (
     Command,
     SetGearRatio,
     SetGrade,
-    SetPower,
     SetWeight,
     Telemetry,
     TrainerNotFound,
@@ -41,7 +40,6 @@ class Trainer(Protocol):
     async def set_weight(self, kilograms: float) -> None: ...
     async def set_wheel(self, millimetres: float) -> None: ...
     async def set_grade(self, percent: float) -> None: ...
-    async def set_power(self, watts: int) -> None: ...
 
 
 # (on_telemetry, on_disconnect) -> a trainer that is connected inside `async with`
@@ -54,7 +52,7 @@ Connect = Callable[
 class Wanted:
     gear: PhysicalGear
     weight_kg: float
-    load: SetGrade | SetPower = SetGrade(0)
+    grade: SetGrade = SetGrade(0)
     ratio: float | None = None
 
     @property
@@ -83,7 +81,7 @@ class Bridge:
                 return
             wanted = replace(self.wanted, weight_kg=command.total)
         else:
-            wanted = replace(self.wanted, load=command)
+            wanted = replace(self.wanted, grade=command)
         if wanted != self.wanted:
             LOG.info("%s", command)
             self._want(wanted)
@@ -119,11 +117,8 @@ class Bridge:
                     await trainer.set_weight(wanted.weight_kg)
                 if applied is None or wanted.wheel != applied.wheel:
                     await trainer.set_wheel(wanted.wheel)
-                # Always repeat the load: the KICKR recalculates it for the new wheel.
-                if isinstance(wanted.load, SetPower):
-                    await trainer.set_power(wanted.load.watts)
-                else:
-                    await trainer.set_grade(wanted.load.percent)
+                # Always repeat the grade: the KICKR recalculates it for the new wheel.
+                await trainer.set_grade(wanted.grade.percent)
                 applied = wanted
             await self._wake.wait()
         raise ConnectionError("Bluetooth connection lost")

@@ -1,7 +1,7 @@
 import unittest
 
 from virtual_gear_bridge import zwift
-from virtual_gear_bridge.model import SetGearRatio, SetGrade, SetPower, SetWeight, Telemetry
+from virtual_gear_bridge.model import SetGearRatio, SetGrade, SetWeight, Telemetry
 
 
 class ZwiftSessionTests(unittest.TestCase):
@@ -40,9 +40,9 @@ class ZwiftSessionTests(unittest.TestCase):
         commands, _ = self.session.handle(bytes.fromhex("0422050800 10f303"))
         self.assertEqual(commands, [SetGrade(-2.5)])
 
-    def test_target_power(self):
+    def test_target_power_is_left_out(self):
         commands, _ = self.session.handle(bytes.fromhex("0418fa01"))
-        self.assertEqual(commands, [SetPower(250)])
+        self.assertEqual(commands, [])
 
     def test_weights(self):
         commands, _ = self.session.handle(bytes.fromhex("042a0620ee0528e839"))

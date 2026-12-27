@@ -1,6 +1,7 @@
 # Parts of a Rouvy ride: connecting, shifting up and down, then stopping. gear=39x14 serial=34535
 # Lines from the log of `virtual_gear_bridge -v app`.
-# About 14 s after the last pedal stroke Rouvy sends a 100 W target (04 18 64).
+# About 14 s after the last pedal stroke Rouvy sends a 100 W target (04 18 64). On that ride
+# the KICKR got it. The app now leaves it out, so what it caused was removed here.
 19:44:25,094 KICKR <- 20 ee fc
 19:44:25,125 KICKR <- 48 dc 50
 19:44:25,214 KICKR <- 43 6c 20 04 00 90 01
@@ -127,7 +128,5 @@
 19:48:47,342 <- 04 00 00 00 03 19 ca 46 51 86 e5 fa 29 dc dd 09 d1 04 22 0a 08 00 10 64 18 c7 1b 20 90 03
 19:48:47,342 KICKR <- 46 a3 80
 19:48:56,442 <- 04 00 00 00 03 19 ca 46 51 86 e5 fa 29 dc dd 09 d1 04 18 64
-19:48:56,443 KICKR <- 42 64 00
 19:49:09,786 App disconnected
-19:49:09,787 KICKR <- 43 98 21 04 00 90 01
 19:49:10,024 KICKR <- 46 00 80

@@ -39,18 +39,16 @@ async def find_device(*_, **__):
 @patch.object(kickr, "BleakClient", FakeClient)
 @patch.object(kickr.BleakScanner, "find_device_by_filter", find_device)
 class KickrTests(unittest.IsolatedAsyncioTestCase):
-    async def test_modes_and_restoring_the_trainer(self):
+    async def test_grades_and_restoring_the_trainer(self):
         async with asyncio.timeout(0.9):  # fails if confirmations are not recognised
             async with kickr.Kickr(lambda _: None, lambda: None) as trainer:
                 await trainer.set_weight(83)
                 await trainer.set_grade(100)
                 await trainer.set_grade(-100)
-                await trainer.set_power(250)
-                await trainer.set_grade(100)
         sim = "436c2004009001"
         self.assertEqual(
             FakeClient.last.writes,
-            ["20eefc", sim, "46ffff", "460000", "42fa00", sim, "46ffff"]
+            ["20eefc", sim, "46ffff", "460000"]
             + ["48dc50", "460080"],  # normal wheel, flat road
         )
         self.assertFalse(FakeClient.last.is_connected)

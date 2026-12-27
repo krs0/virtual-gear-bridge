@@ -178,7 +178,7 @@
     <dl>
       <div><dt>Power</dt><dd><b id="power">–</b> <small>W</small></dd></div>
       <div><dt>Cadence</dt><dd><b id="cadence">–</b> <small>rpm</small></dd></div>
-      <div><dt id="load-name">Hill</dt><dd><b id="load">–</b> <small id="load-unit">%</small></dd></div>
+      <div><dt>Hill</dt><dd><b id="hill">–</b> <small>%</small></dd></div>
     </dl>
   </section>
 </main>
@@ -281,14 +281,12 @@
     const ratio = s?.app_connected ? s.ratio : null;
     text("ratio", ratio === null ? "–" : ratio.toFixed(2));
     text("ratio-hint", ratio === null ? "No virtual gear yet" : "virtual gear: wheel turns per pedal turn");
-    if (!s?.app_connected) text("load", "–");
+    if (!s?.app_connected) text("hill", "–");
     if (!s) return;
     for (const label of document.querySelectorAll(".trainer-name"))
       if (label.textContent !== s.name) label.textContent = s.name;
     if (!showing) showApps(s.shown);
-    const erg = s.target !== null;
-    text("load-name", erg ? "Target" : "Hill"); text("load-unit", erg ? "W" : "%");
-    if (s.app_connected) text("load", erg ? s.target : (Math.round(s.grade * 10) / 10 || 0).toFixed(1));
+    if (s.app_connected) text("hill", (Math.round(s.grade * 10) / 10 || 0).toFixed(1));
     if (document.activeElement !== $("chainring") && document.activeElement !== $("cog-teeth") && !sent) {
       $("chainring").value = s.chainring; $("cog-teeth").value = s.cog;
     }

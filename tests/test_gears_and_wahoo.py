@@ -23,7 +23,6 @@ class GearTests(unittest.TestCase):
 
 class WahooTests(unittest.TestCase):
     def test_commands(self):
-        self.assertEqual(wahoo.erg(250).hex(), "42fa00")
         self.assertEqual(wahoo.simulation(83).hex(), "436c2004009001")
         self.assertEqual(wahoo.wheel_circumference(2070).hex(), "48dc50")
         self.assertEqual(wahoo.grade(-100).hex(), "460000")

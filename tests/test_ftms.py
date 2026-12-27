@@ -2,7 +2,7 @@ import struct
 import unittest
 
 from virtual_gear_bridge import ftms
-from virtual_gear_bridge.model import SetGrade, SetPower, Telemetry
+from virtual_gear_bridge.model import SetGrade, Telemetry
 
 
 class ControlPointTests(unittest.TestCase):
@@ -11,9 +11,10 @@ class ControlPointTests(unittest.TestCase):
         self.assertEqual(command, SetGrade(-2.5))
         self.assertEqual(reply, b"\x80\x11\x01")
 
-    def test_target_power(self):
-        command, _ = ftms.handle_control_point(bytes.fromhex("05 fa00"))
-        self.assertEqual(command, SetPower(250))
+    def test_target_power_is_refused(self):
+        self.assertEqual(
+            ftms.handle_control_point(bytes.fromhex("05 fa00")), (None, b"\x80\x05\x02")
+        )
 
     def test_unsupported_and_truncated_commands_are_not_reported_as_success(self):
         self.assertEqual(ftms.handle_control_point(b"\x04\x10"), (None, b"\x80\x04\x02"))

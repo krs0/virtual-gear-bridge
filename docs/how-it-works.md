@@ -95,9 +95,9 @@ meter or cadence sensor, choose it for **Power** or **Cadence** in Rouvy.
 | --- | --- | --- |
 | Zwift Click → Rouvy | button presses | Zwift's own, over Bluetooth |
 | Your own sensors → Rouvy | power, cadence | standard Bluetooth sensor profiles |
-| Rouvy → app | gear, hill, weight, target power | Zwift's trainer messages and FTMS, inside DirCon |
+| Rouvy → app | gear, hill, weight | Zwift's trainer messages and FTMS, inside DirCon |
 | App → Rouvy | power, cadence, speed | Zwift's trainer messages and FTMS, inside DirCon |
-| App → KICKR | wheel size, hill, weight, target power | Wahoo's own commands, over Bluetooth |
+| App → KICKR | wheel size, hill, weight | Wahoo's own commands, over Bluetooth |
 | KICKR → app | power, cadence, speed | FTMS, over Bluetooth |
 
 - **FTMS** (Fitness Machine Service) is the Bluetooth standard for trainers.
@@ -108,7 +108,8 @@ meter or cadence sensor, choose it for **Power** or **Cadence** in Rouvy.
 - **Same computer:** Rouvy must run on the same computer as this app.
 - **New network address:** the trainer's hidden ID follows this computer's IP address. If
   the address changes, remove `KICKR V5 Virtual` in Rouvy and add it again.
-- **Fixed resistance:** rolling and wind resistance don't follow Rouvy. Only the hill, gear,
-  weight and target power are passed on.
+- **Fixed resistance:** rolling and wind resistance don't follow Rouvy. Only the hill, gear
+  and weight are passed on.
+- **No ERG workouts:** target watts are ignored. Pair the KICKR directly for those.
 - **Closing properly:** closing the window restores the KICKR's normal wheel size. If the app
   was killed instead, start it again, wait until KICKR turns green, and close the window.

@@ -17,7 +17,7 @@ from .bridge import Bridge
 from .dircon import local_ipv4_address
 from .gears import PhysicalGear
 from .kickr import Kickr
-from .model import Command, SetGearRatio, SetGrade, SetPower, Telemetry
+from .model import Command, SetGearRatio, SetGrade, Telemetry
 from .virtual_trainer import DEFAULT_PORT, TrainerHost, VirtualTrainer
 from .window import Window, render_page
 
@@ -112,7 +112,6 @@ async def run_app(args: argparse.Namespace) -> None:
 
 def _window_state(bridge: Bridge, trainer: VirtualTrainer) -> dict:
     wanted, telemetry = bridge.wanted, bridge.telemetry
-    erg = isinstance(wanted.load, SetPower)
     return {
         "name": trainer.identity.name,
         "app": trainer.app.key,
@@ -122,8 +121,7 @@ def _window_state(bridge: Bridge, trainer: VirtualTrainer) -> dict:
         "power": telemetry and telemetry.power,
         "cadence": telemetry and round(telemetry.cadence),
         "ratio": wanted.ratio,
-        "grade": None if erg else wanted.load.percent,
-        "target": wanted.load.watts if erg else None,
+        "grade": wanted.grade.percent,
         "chainring": wanted.gear.chainring,
         "cog": wanted.gear.cog,
     }

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from uuid import UUID
 
-from .model import Command, SetGrade, SetPower, Telemetry
+from .model import Command, SetGrade, Telemetry
 
 
 def bluetooth_uuid(short: int) -> UUID:
@@ -25,7 +25,7 @@ SENSOR_LOCATION = bluetooth_uuid(0x2A5D)
 POWER_MEASUREMENT = bluetooth_uuid(0x2A63)
 POWER_FEATURE = bluetooth_uuid(0x2A65)
 
-_REQUEST_CONTROL, _RESET, _SET_POWER, _START, _STOP, _SIMULATION = 0x00, 0x01, 0x05, 0x07, 0x08, 0x11
+_REQUEST_CONTROL, _RESET, _START, _STOP, _SIMULATION = 0x00, 0x01, 0x07, 0x08, 0x11
 _SUCCESS, _NOT_SUPPORTED, _INVALID_PARAMETER = 0x01, 0x02, 0x03
 
 
@@ -39,9 +39,7 @@ def handle_control_point(data: bytes) -> tuple[Command | None, bytes]:
     if opcode == _SIMULATION and len(data) >= 5:
         # wind speed, then grade in 0.01 %
         command = SetGrade(struct.unpack_from("<h", data, 3)[0] / 100)
-    elif opcode == _SET_POWER and len(data) >= 3:
-        command = SetPower(struct.unpack_from("<h", data, 1)[0])
-    elif opcode in (_SIMULATION, _SET_POWER):
+    elif opcode == _SIMULATION:
         result = _INVALID_PARAMETER
     elif opcode not in (_REQUEST_CONTROL, _RESET, _START, _STOP):
         result = _NOT_SUPPORTED

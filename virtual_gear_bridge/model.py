@@ -18,13 +18,6 @@ class SetGrade:
 
 
 @dataclass(frozen=True)
-class SetPower:
-    """Hold a target power (ERG)."""
-
-    watts: int
-
-
-@dataclass(frozen=True)
 class SetGearRatio:
     """Select a virtual gear. None means virtual shifting is off."""
 
@@ -43,7 +36,7 @@ class SetWeight:
         return self.rider + self.bike
 
 
-Command = SetGrade | SetPower | SetGearRatio | SetWeight
+Command = SetGrade | SetGearRatio | SetWeight
 
 
 class TrainerNotFound(ConnectionError):
