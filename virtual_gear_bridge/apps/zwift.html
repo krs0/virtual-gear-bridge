@@ -1,10 +1,19 @@
 <p><b>Zwift support is new and not tested yet.</b> Try it without riding first.</p>
-<table>
-  <tr><td>Power</td><td><b class="trainer-name"></b></td></tr>
-  <tr><td>Cadence</td><td><b class="trainer-name"></b></td></tr>
-  <tr><td>Controllable</td><td><b class="trainer-name"></b></td></tr>
-  <tr><td>Controls</td><td><b>Zwift Click V2</b></td></tr>
-</table>
+<style>
+  .zwift { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #e9edf0; border-radius: 10px; padding: 10px; }
+  .zwift div { background: #fff; border-radius: 8px; padding: 9px 10px; min-width: 0; color: #2b3238; font-size: 13px; font-weight: 600; }
+  .zwift small { display: block; color: #0b6fae; font-weight: 400; overflow-wrap: anywhere; }
+  .zwift .paired { border-bottom: 3px solid #fc6719; }
+  .zwift .empty, .zwift .empty small { color: #66717a; }
+  .zwift .wide { grid-column: span 2; }
+</style>
+<div class="zwift" role="img" aria-label="Zwift pairing screen: power, cadence and controllable use this app's trainer, heart rate is empty or your own strap, and controls is the Zwift Click V2">
+  <div class="paired">Power<small class="trainer-name"></small></div>
+  <div class="paired">Cadence<small class="trainer-name"></small></div>
+  <div class="paired">Controllable<small class="trainer-name"></small></div>
+  <div class="empty">Heart rate<small>Empty, or your strap</small></div>
+  <div class="paired wide">Controls<small>Zwift Click V2</small></div>
+</div>
 <p>This is Zwift's pairing screen. Pick the trainer with the network icon.</p>
 <p><b>Unpair the KICKR itself</b> if Zwift picked it. This app can't control it while Zwift holds it.</p>
 <p><b>Not in the list?</b> Close Zwift, turn Bluetooth off in Windows, and open Zwift again. Once the trainer is found, turn Bluetooth back on: the KICKR and the Clicks need it.</p>
