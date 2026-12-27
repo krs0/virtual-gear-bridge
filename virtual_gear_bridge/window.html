@@ -37,7 +37,7 @@
   .icon:hover::after, .icon:focus-visible::after { visibility: visible; }
   button:focus-visible { outline: 2px solid var(--paint); outline-offset: 2px; }
 
-  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; list-style: none; padding: 0; }
+  .links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; list-style: none; padding: 0; }
   .links li { background: var(--panel); border-radius: 10px; padding: 10px 14px 10px 36px; position: relative; }
   .links li::before {
     content: ""; position: absolute; left: 14px; top: 17px;
@@ -45,6 +45,17 @@
   }
   .links li.on::before { background: var(--go); border-color: var(--go); }
   .links small { display: block; color: var(--dust); font-size: 13px; }
+  .trainer-icon { position: absolute; right: 14px; top: 50%; height: 36px; transform: translateY(-50%); fill: none; stroke: #6b757c; stroke-width: 5; stroke-linecap: round; }
+  .on .trainer-icon { stroke: var(--chalk); }
+  .on .trainer-icon .hub { stroke: #fc6719; stroke-width: 7; }
+  .tile { cursor: pointer; }
+  .tile:hover, .tile[aria-expanded="true"] { background: #262c31; }
+  .tile:focus-visible { outline: 2px solid var(--paint); outline-offset: 2px; }
+  .device-help { background: var(--panel); border-radius: 10px; padding: 12px 16px; margin-top: 10px; }
+  .device-help h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .device-help ol { color: var(--dust); font-size: 14px; }
+  .device-help li + li { margin-top: 4px; }
+  .device-help li:empty { min-height: 1.45em; list-style: none; }
 
   .gear { background: var(--panel); border-radius: 14px; padding: 14px 18px 0; margin-top: 10px; }
   .gear svg { display: block; width: 100%; height: auto; }
@@ -113,9 +124,15 @@
   </div>
   <p id="hint"></p>
   <ul class="links">
-    <li id="rouvy">Rouvy <small id="rouvy-state"></small></li>
-    <li id="kickr">KICKR <small id="kickr-state"></small></li>
+    <li id="rouvy" class="tile" role="button" tabindex="0" aria-expanded="false" aria-controls="device-help">Rouvy <small id="rouvy-state"></small></li>
+    <li id="kickr" class="tile" role="button" tabindex="0" aria-expanded="false" aria-controls="device-help">KICKR <small id="kickr-state"></small>
+      <svg class="trainer-icon" viewBox="1036 126 68 76" aria-hidden="true"><circle cx="1070" cy="160" r="28"/><circle class="hub" cx="1070" cy="160" r="9"/><path d="M1052 182 1040 198M1088 182 1100 198"/></svg>
+    </li>
   </ul>
+  <section id="device-help" class="device-help" aria-live="polite" hidden>
+    <h3 id="device-help-title"></h3>
+    <ol id="device-steps"></ol>
+  </section>
 </header>
 
 <main>
@@ -211,8 +228,8 @@
       <table>
         <tr><td>Rouvy</td><td><b>4.3.5 or newer</b>, tested with 4.8.6. Restart Rouvy to get updates.</td></tr>
         <tr><td>Zwift Click V2</td><td>No published minimum found; <b>tested with 1.2.0</b>. Connect it in the Zwift Companion phone app to check and update.</td></tr>
-        <tr><td>KICKR V5</td><td>No minimum known for this app. Open it in the Wahoo phone app to check and update.</td></tr>
         <tr><td>Zwift Cog</td><td>Just a metal cog, nothing to update.</td></tr>
+        <tr><td>KICKR V5</td><td>No minimum known for this app. Open it in the Wahoo phone app to check and update.</td></tr>
       </table>
       <p>Close the phone apps afterwards, or they can keep the KICKR or Clicks to themselves.</p>
     </details>
@@ -225,8 +242,8 @@
   let state = null, sent = null;
 
   function headline(s) {
-    if (!s) return ["The app has stopped", "Close this window and start the app again."];
-    if (!s.kickr) return ["Looking for the KICKR", s.error || "Check that it is plugged in, and close other apps that use it."];
+    if (!s) return ["Starting…", "This only takes a moment."];
+    if (!s.kickr) return [s.error ? "Can't connect to the KICKR" : "Looking for the KICKR", s.error || "This can take a few seconds."];
     if (!s.rouvy) return ["Waiting for Rouvy", `Start Rouvy and choose ${s.name} as smart trainer, and for power unless you have your own meter.`];
     if (s.ratio === null) return ["Connected", "Gears appear here once you start a ride in Rouvy."];
     return ["Ready to ride", "Shift in Rouvy as usual."];
@@ -239,8 +256,9 @@
     $("rouvy").classList.toggle("on", !!s?.rouvy);
     $("kickr").classList.toggle("on", !!s?.kickr);
     text("power", s?.power ?? "–"); text("cadence", s?.cadence ?? "–");
-    text("rouvy-state", s?.rouvy ? "Connected" : "Not connected");
+    text("rouvy-state", s?.rouvy ? "Connected" : "Waiting");
     text("kickr-state", s?.kickr ? "Connected" : s ? "Searching" : "Not connected");
+    renderHelp(s);
     const ratio = s?.rouvy ? s.ratio : null;
     text("ratio", ratio === null ? "–" : ratio.toFixed(2));
     text("ratio-hint", ratio === null ? "No virtual gear yet" : "virtual gear: wheel turns per pedal turn");
@@ -255,6 +273,46 @@
       $("chainring").value = s.chainring; $("cog-teeth").value = s.cog;
     }
     draw(s.chainring, s.cog);
+  }
+
+  // Tapping the Rouvy or KICKR tile opens the steps for that device, while it is not connected.
+  let openDevice = null, shownSteps = "";
+  function steps(device, s) {
+    if (device === "kickr") {
+      if (s?.kickr) return ["KICKR is connected.", []];
+      return ["KICKR is not connected", [
+        "Plug the KICKR in.",
+        "Close other apps that use it, also on your phone.",
+        "In Windows, just turn Bluetooth on.",
+        "In Rouvy, unpair the KICKR itself.",
+      ]];
+    }
+    if (s?.rouvy) return ["Rouvy is connected.", []];
+    return ["Waiting for Rouvy to connect", [
+      "Start Rouvy after this app.",
+      `Choose ${s?.name ?? "the virtual trainer"} as smart trainer.`,
+      "If Rouvy was already open, restart it.",
+      "", // an empty row, so the Rouvy steps are as tall as the KICKR steps
+    ]];
+  }
+  function renderHelp(s) {
+    for (const device of ["rouvy", "kickr"])
+      $(device).setAttribute("aria-expanded", String(openDevice === device));
+    $("device-help").hidden = openDevice === null;
+    if (openDevice === null) return;
+    const [title, list] = steps(openDevice, s);
+    const key = openDevice + title + list.join("|");
+    if (key === shownSteps) return;
+    shownSteps = key;
+    text("device-help-title", title);
+    $("device-steps").replaceChildren(...list.map(item => {
+      const li = document.createElement("li"); li.textContent = item; return li;
+    }));
+  }
+  function toggleDevice(device) {
+    openDevice = openDevice === device ? null : device;
+    shownSteps = "";
+    renderHelp(state);
   }
 
   // The real chainring and cog, to scale. Computed with the ring on the left, then drawn
@@ -310,6 +368,12 @@
     $(id).addEventListener("focus", e => e.target.select());
     $(id).addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
   }
+  for (const device of ["rouvy", "kickr"]) {
+    $(device).addEventListener("click", () => toggleDevice(device));
+    $(device).addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleDevice(device); }
+    });
+  }
 
   $("open-help").addEventListener("click", () => $("help").showModal());
   for (const button of document.querySelectorAll(".close"))
@@ -317,10 +381,15 @@
 
   draw(39, 14);
   $("chainring").value = 39; $("cog-teeth").value = 14;
-  show(null); text("title", "Starting"); text("hint", "");
+  show(null);
   requestAnimationFrame(spin);
   const updates = new EventSource("/state");
   updates.onmessage = e => show(JSON.parse(e.data));
-  updates.onerror = () => show(null);
+  // The browser retries on its own; only a window that stays disconnected needs a restart.
+  updates.onerror = () => {
+    show(null);
+    text("title", "Reconnecting…");
+    text("hint", "If this doesn't clear up, close the window and start the app again.");
+  };
 </script>
 </html>
