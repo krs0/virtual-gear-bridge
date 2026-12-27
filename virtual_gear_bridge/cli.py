@@ -83,7 +83,7 @@ async def run_app(args: argparse.Namespace) -> None:
 
 
 def _window_state(bridge: Bridge, trainer: VirtualTrainer) -> dict:
-    wanted, telemetry, weight = bridge.wanted, bridge.telemetry, bridge.app_weight
+    wanted, telemetry = bridge.wanted, bridge.telemetry
     erg = isinstance(wanted.load, SetPower)
     return {
         "name": trainer.identity.name,
@@ -97,10 +97,6 @@ def _window_state(bridge: Bridge, trainer: VirtualTrainer) -> dict:
         "target": wanted.load.watts if erg else None,
         "chainring": wanted.gear.chainring,
         "cog": wanted.gear.cog,
-        "weight": wanted.weight_kg,
-        "fixed_weight": bridge.fixed_weight,
-        "rider": weight and weight.rider,
-        "bike": weight and weight.bike,
     }
 
 

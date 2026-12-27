@@ -9,7 +9,7 @@ from .gears import PhysicalGear
 LOG = logging.getLogger(__name__)
 
 PATH = Path.home() / ".virtual-gear-bridge.json"
-DEFAULT_GEAR = PhysicalGear(42, 14)
+DEFAULT_GEAR = PhysicalGear(39, 14)
 
 
 def load_gear(path: Path = PATH) -> PhysicalGear:

@@ -114,7 +114,8 @@ class Window:
                     raise ValueError("expected an object")
                 self._on_change(change)
             except (ValueError, OSError) as error:
-                await _send(writer, "400 Bad Request", "text/plain", str(error).encode())
+                LOG.warning("Change refused: %r", error)
+                await _send(writer, "400 Bad Request", "text/plain", b"")
             else:
                 await _send(writer, "204 No Content", "text/plain", b"")
         else:

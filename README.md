@@ -63,7 +63,7 @@ You can also [build the installer yourself](docs/development.md#build-the-instal
 ### First time only
 
 - **Windows Firewall** may ask about Virtual Gear Bridge. Click **Allow**.
-- **In the app**, open Settings (the cog wheel) and enter the front ring and rear cog your chain sits on.
+- **In the app**, click the front ring and rear cog numbers on the gear picture and enter the teeth your chain sits on.
 - **In Rouvy**, choose these devices:
 
 | Rouvy slot | Choose |
@@ -84,7 +84,7 @@ Then, on the smart trainer, turn on **Virtual Shifting** (it needs a paired Clic
 ### Good to know
 
 - **ERG workouts** don't need this app: Rouvy sets the watts, so gears don't matter. You can pair the KICKR directly for those.
-- **Weight** comes from your Rouvy profile.
+- **Weight** comes from your Rouvy profile. To set it yourself, start the app from a command line with `--weight`, for example `python -m virtual_gear_bridge app --weight 87`.
 - **Closing the window** stops the app.
 - **Help** (the question mark) in the app has more on Rouvy's settings, the Click buttons and versions.
 
