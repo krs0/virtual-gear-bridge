@@ -107,7 +107,8 @@ class PretendApp:
         await self._command(5, (2, round(ratio * 10000)))
 
     async def climb(self, percent):
-        await self._command(4, (2, round(percent * 100) * 2))  # uphill only
+        grade = round(percent * 100)
+        await self._command(4, (2, grade * 2 if grade >= 0 else -grade * 2 - 1))  # zigzag
 
     async def weigh(self, rider, bike):
         await self._command(5, (4, round(bike * 100)), (5, round(rider * 100)))

@@ -71,7 +71,8 @@ python -m virtual_gear_bridge ride --gear 42x14
    lists what it needs. If the app talks differently, give it its own `session`.
 2. Put it in the list in `apps/__init__.py`. The window, its help and `--for <app>` follow.
 
-Zwift connects and sends its gears, but **nobody has ridden with it yet**.
+Zwift has had one short, almost flat ride, with shifts up to its hardest gear. **Real hills in
+Zwift haven't been ridden yet.**
 
 Run the tests:
 
@@ -86,6 +87,7 @@ They need no trainer and no training app:
 - **The whole app** runs with a pretend KICKR, training app and window (`test_whole_app.py`). The
   pretend parts are in `pretend.py`.
 - **A recorded Rouvy ride** is played back, with the real KICKR's answers (`test_rouvy_ride.py`).
+- **A Zwift ride** is played back from the app's log, with a pretend KICKR (`test_zwift_ride.py`).
 
 ## Build the installer
 

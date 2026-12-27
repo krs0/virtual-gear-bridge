@@ -179,6 +179,55 @@ class WholeAppTests(unittest.IsolatedAsyncioTestCase):
             await self.kickr_feels(1.5, 4)
             self.assertEqual(self.kickr.written[0], "20 ee fc")  # control is asked for again
 
+    @contextlib.asynccontextmanager
+    async def command(self, *arguments):
+        """Runs one of the commands without a window."""
+        args = cli.build_parser().parse_args(arguments)
+        running = asyncio.create_task(args.run(args))
+        try:
+            yield
+            self.assertFalse(running.done())
+        finally:
+            running.cancel()
+            await asyncio.gather(running, return_exceptions=True)
+
+    async def connect_soon(self):
+        async with asyncio.timeout(TIMEOUT):
+            while True:
+                try:
+                    return await self.training_app()
+                except ConnectionRefusedError:
+                    await asyncio.sleep(0.01)
+
+    async def test_riding_without_a_window(self):
+        network = "--address", "127.0.0.1", "--port", str(self.port)
+        async with self.command("ride", *network, "--gear", "50x14", "--weight", "90"):
+            rider = await self.connect_soon()
+            await rider.weigh(70, 8)  # the given weight wins
+            await rider.climb(3)
+            await rider.shift(2.04)
+            await self.kickr_feels(2.04, 3, "50x14")
+            self.assertIn(wahoo.simulation(90).hex(" "), self.kickr.written)
+            self.assertNotIn(wahoo.simulation(78).hex(" "), self.kickr.written)
+        self.assertEqual(self.kickr.written[-4:], LET_GO)
+
+    async def test_the_kickr_alone(self):
+        async with self.command("kickr", "--ratio", "1.5", "--grade", "-2"):
+            await self.kickr_feels(1.5, -2)
+        self.assertEqual(self.kickr.written[-4:], LET_GO)
+
+    async def test_the_training_app_alone(self):
+        network = "--address", "127.0.0.1", "--port", str(self.port)
+        with self.assertLogs(cli.LOG) as log:
+            async with self.command("virtual", *network):
+                rider = await self.connect_soon()
+                await rider.subscribe(zwift.RIDING_DATA)
+                await rider.shift(2.04)
+                await rider.reported(zwift.RIDING_DATA, zwift.encode_riding_data(Telemetry()))
+        self.assertIn("do not ride", log.output[0])
+        self.assertTrue(any("ratio=2.04" in line for line in log.output))
+        self.assertEqual(self.kickr.connections, 0)
+
     async def test_correcting_the_gear_of_the_bike(self):
         async with self.app():
             await self.window.until(kickr=True, chainring=39, cog=14)

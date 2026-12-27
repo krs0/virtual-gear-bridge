@@ -8,7 +8,8 @@
 
 ## Why this exists
 
-I tried two other apps first. Both do a lot more than this one, and that was the problem:
+I tried two other apps first. Both do a lot more than this one, and that created all kinds of
+problems, from overly complicated setup to unjustified costs:
 
 - **[BikeControl](https://bikecontrol.app)** locks its virtual shifting behind the paid Pro
   version: a subscription, or a much bigger one-time payment.

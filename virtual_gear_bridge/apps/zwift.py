@@ -1,6 +1,6 @@
 """Zwift: how it recognises a trainer, and what to choose in it.
 
-Zwift connects and sends its gears, but this has not been ridden with yet.
+Ridden with once, on an almost flat road.
 """
 
 import uuid
