@@ -2,6 +2,8 @@
 
 **Virtual shifting in [Rouvy](https://rouvy.com) for the Wahoo KICKR V5**, the trainer Wahoo couldn't be bothered to add it to.
 
+**No fuss:** run the installer, pick your training app, enter your bike's gear, and ride.
+
 ![Zwift Click to Rouvy over Bluetooth, Rouvy to this app over a network link inside the laptop, and this app to the KICKR over Bluetooth](docs/how-it-works.svg)
 
 ## Why this exists
