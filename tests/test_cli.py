@@ -34,6 +34,24 @@ class CliTests(unittest.TestCase):
 
 
 class ShownAppsTests(unittest.IsolatedAsyncioTestCase):
+    async def test_choosing_apps_from_the_installer(self):
+        for last, chosen, hidden, now in (
+            (None, ["rouvy"], ["zwift"], None),
+            (None, ["zwift"], ["rouvy"], "zwift"),  # Rouvy is the default
+            ("zwift", ["rouvy"], ["zwift"], "rouvy"),
+            ("zwift", ["rouvy", "zwift"], [], None),
+        ):
+            with (
+                self.subTest(last=last, chosen=chosen),
+                patch.object(cli.settings, "load_app", return_value=last),
+                patch.object(cli.settings, "save_app") as save_app,
+                patch.object(cli.settings, "save_hidden_apps") as save_hidden,
+            ):
+                await cli.run_choose(cli.build_parser().parse_args(["choose", *chosen]))
+                save_hidden.assert_called_once_with(hidden)
+                saved = [call.args[0] for call in save_app.call_args_list]
+                self.assertEqual(saved, [now] if now else [])
+
     async def test_turning_off_the_app_in_use_switches_to_the_other(self):
         test = self
 

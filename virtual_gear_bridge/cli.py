@@ -109,6 +109,13 @@ async def run_app(args: argparse.Namespace) -> None:
             task.result()  # raises what went wrong, if anything
 
 
+async def run_choose(args: argparse.Namespace) -> None:
+    hidden = [key for key in APPS if key not in args.apps]
+    settings.save_hidden_apps(hidden)
+    if (settings.load_app() or DEFAULT_APP.key) in hidden:
+        settings.save_app(args.apps[0])
+
+
 def _window_state(bridge: Bridge, trainer: VirtualTrainer) -> dict:
     wanted, telemetry = bridge.wanted, bridge.telemetry
     return {
@@ -198,6 +205,12 @@ def build_parser() -> argparse.ArgumentParser:
         "ride", parents=[network, trainer], help="step 3: training app to KICKR, without a window"
     )
     ride.set_defaults(run=run_ride)
+
+    choose = commands.add_parser(
+        "choose", help="set which training apps the window shows (the installer uses this)"
+    )
+    choose.add_argument("apps", nargs="+", choices=APPS)
+    choose.set_defaults(run=run_choose)
     return parser
 
 

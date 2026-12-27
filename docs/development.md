@@ -80,7 +80,7 @@ python -m unittest
 
 ## Build the installer
 
-Needs 64-bit Python and [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+Needs 64-bit Python and [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer:
 
 ```powershell
 winget install JRSoftware.InnoSetup
@@ -89,7 +89,9 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 
 The result is `dist\VirtualGearBridge-Setup-x64.exe`. The version comes from `pyproject.toml`.
 
+- Its background, `packaging\background.png`, is drawn from `background.svg` at three times the size.
 - It installs for the current user only, so it needs no administrator rights.
+- It asks which training apps to show, and saves that with `virtual_gear_bridge choose`.
 - It refuses to install while the app is running, so a ride is never cut off.
 - The installed app has no terminal. It shows errors in a message box and writes
   `virtual-gear-bridge.log` in the `%TEMP%` folder.

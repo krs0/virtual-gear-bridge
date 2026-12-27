@@ -1,4 +1,4 @@
-# Builds dist\VirtualGearBridge-Setup-x64.exe. Needs 64-bit Python and Inno Setup 6.
+# Builds dist\VirtualGearBridge-Setup-x64.exe. Needs 64-bit Python and Inno Setup 6.7 or newer.
 $ErrorActionPreference = "Stop"
 Set-Location "$PSScriptRoot\.."
 

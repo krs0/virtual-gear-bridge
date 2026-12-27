@@ -37,7 +37,8 @@ For most people.
 1. Download **`VirtualGearBridge-Setup-x64.exe`** from the [latest release](https://github.com/krs0/virtual-gear-bridge/releases/latest).
 2. Run it. The installer isn't signed, so Windows may say "Windows protected your PC".
    Choose **More info**, then **Run anyway**.
-3. Open **Virtual Gear Bridge** from the Start menu.
+3. Choose the apps you ride in. You can change this later in **Settings**, the cog wheel in the app.
+4. Open **Virtual Gear Bridge** from the Start menu.
 
 ### Option 2: from Git
 
