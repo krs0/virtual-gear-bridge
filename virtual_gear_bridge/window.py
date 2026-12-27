@@ -8,11 +8,14 @@ import asyncio
 import json
 import logging
 import os
+import re
 import tempfile
 import webbrowser
 from collections.abc import Callable
 from importlib import resources
 from pathlib import Path
+
+from .apps import TrainingApp
 
 LOG = logging.getLogger(__name__)
 
@@ -28,8 +31,28 @@ _SECURITY_HEADERS = (
 )
 
 
+def render_page(app: TrainingApp) -> bytes:
+    """The page, with the {{marks}} filled in for this training app."""
+    values = {
+        "app": app.name,
+        "role": app.role,
+        "role_hint": app.role_hint,
+        "setup_help": app.setup_help,
+        "clicks_help": app.clicks_help,
+        "version_help": app.version_help,
+    }
+    page = resources.files(__package__).joinpath("window.html").read_text("utf-8")
+    return re.sub(r"{{(\w+)}}", lambda mark: values[mark[1]], page).encode()
+
+
 class Window:
-    def __init__(self, state: Callable[[], dict], on_change: Callable[[dict], None]):
+    def __init__(
+        self,
+        page: Callable[[], bytes],
+        state: Callable[[], dict],
+        on_change: Callable[[dict], None],
+    ):
+        self._page = page
         self._state = state
         self._on_change = on_change  # raises ValueError for a value it does not accept
         self._server: asyncio.Server | None = None
@@ -103,8 +126,7 @@ class Window:
         if not ours or (method == "POST" and headers.get("origin") != self.url):
             await _send(writer, "403 Forbidden", "text/plain", b"")
         elif (method, path) == ("GET", "/"):
-            page = resources.files(__package__).joinpath("window.html").read_bytes()
-            await _send(writer, "200 OK", "text/html; charset=utf-8", page)
+            await _send(writer, "200 OK", "text/html; charset=utf-8", self._page())
         elif (method, path) == ("GET", "/state"):
             await self._stream_state(writer)
         elif (method, path) == ("POST", "/change"):

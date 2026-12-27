@@ -1,0 +1,25 @@
+<style>
+  .rouvy { display: grid; grid-template-columns: 1.15fr 1fr; gap: 6px; background: #1a1240; border-radius: 10px; padding: 10px; }
+  .rouvy div { background: #120a2b; border-radius: 4px; padding: 9px 10px; min-width: 0; color: #a9a3bd; font-size: 13px; }
+  .rouvy .set { background: #331a78; color: #fff; }
+  .rouvy .trainer { grid-row: span 4; align-self: stretch; display: flex; flex-direction: column; justify-content: center; font-size: 15px; }
+  .rouvy small { display: block; color: #45d6a4; overflow-wrap: anywhere; }
+  .rouvy .empty small { color: #a9a3bd; }
+  .switch { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
+  .switch::before { content: ""; width: 30px; height: 17px; border-radius: 9px; background: radial-gradient(circle at 21px 50%, #fff 6px, #c637f0 6.5px); }
+</style>
+<div class="rouvy" role="img" aria-label="Rouvy device screen: smart trainer, power and cadence use this app's trainer, heart rate is empty or your own strap, remote control is the Zwift Click V2, and Virtual Shifting is on">
+  <div class="set trainer">Smart trainer<small class="trainer-name"></small><span class="switch">Virtual Shifting</span></div>
+  <div class="set">Power<small class="trainer-name"></small></div>
+  <div class="set">Cadence<small class="trainer-name"></small></div>
+  <div class="empty">Heart rate<small>Empty, or your strap</small></div>
+  <div class="set">Remote control<small>Zwift Click V2</small></div>
+</div>
+<p>This is Rouvy's Device connection screen. Don't pick the KICKR itself.</p>
+<p><b>Power and Cadence</b> can also be your bike's own sensors. Smart trainer must stay as shown.</p>
+<p><b>Virtual Shifting</b> must be on, and the switch needs a paired Click. Customize, next to it, has:</p>
+<table>
+  <tr><td>Shifting style</td><td><b>Sequential:</b> one button for harder, one for easier.</td></tr>
+  <tr><td>Gear range</td><td><b>Mixed Terrain (1x24):</b> has the easiest climbing gear, even easier than Climbing.</td></tr>
+  <tr><td>On-screen</td><td>Shows the gear controls while you ride.</td></tr>
+</table>

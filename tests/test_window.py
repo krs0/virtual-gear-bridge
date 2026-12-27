@@ -1,4 +1,5 @@
 import asyncio
+import dataclasses
 import os
 import tempfile
 import unittest
@@ -6,8 +7,9 @@ from pathlib import Path
 from unittest import mock
 
 from virtual_gear_bridge import settings
+from virtual_gear_bridge.apps import APPS, DEFAULT_APP
 from virtual_gear_bridge.gears import PhysicalGear
-from virtual_gear_bridge.window import Window
+from virtual_gear_bridge.window import Window, render_page
 
 
 class WindowTests(unittest.IsolatedAsyncioTestCase):
@@ -19,7 +21,7 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
                 raise ValueError("no gear")
             self.changes.append(values)
 
-        self.window = Window(lambda: {"power": 150}, change)
+        self.window = Window(lambda: b"<html></html>", lambda: {"power": 150}, change)
         await self.window.__aenter__()
         self.addAsyncCleanup(self.window.__aexit__)
         self.host = self.window.url.removeprefix("http://")
@@ -69,6 +71,25 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
         environment = start.call_args.kwargs["env"]
         self.assertNotIn("__COMPAT_LAYER", environment)
         self.assertEqual(environment["KEPT"], "1")
+
+
+class PageTests(unittest.TestCase):
+    def test_every_app_fills_in_the_whole_page(self):
+        for app in APPS.values():
+            with self.subTest(app=app.key):
+                page = render_page(app).decode()
+                self.assertNotIn("{{", page)
+                for part in (app.setup_help, app.clicks_help, app.version_help):
+                    self.assertIn(part, page)
+
+    def test_another_app_leaves_no_trace_of_the_default_one(self):
+        other = dataclasses.replace(
+            DEFAULT_APP, key="other", name="Other", setup_help="", clicks_help="", version_help="",
+            role="", role_hint="",
+        )
+        page = render_page(other).decode()
+        self.assertIn("Waiting for Other", page)
+        self.assertNotIn(DEFAULT_APP.name.lower(), page.lower())
 
 
 class SettingsTests(unittest.TestCase):

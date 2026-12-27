@@ -13,13 +13,14 @@ from functools import partial
 from pathlib import Path
 
 from . import settings
+from .apps import DEFAULT_APP
 from .bridge import Bridge
 from .dircon import local_ipv4_address
 from .gears import PhysicalGear
 from .kickr import Kickr
 from .model import Command, SetGearRatio, SetGrade, SetPower, Telemetry
-from .virtual_trainer import DEFAULT_NAME, DEFAULT_PORT, VirtualTrainer
-from .window import Window
+from .virtual_trainer import DEFAULT_PORT, VirtualTrainer
+from .window import Window, render_page
 
 LOG = logging.getLogger("virtual_gear_bridge")
 PUBLISH_SECONDS = 0.25
@@ -68,7 +69,9 @@ async def run_app(args: argparse.Namespace) -> None:
 
     async with (
         _virtual_trainer(args, bridge.handle) as trainer,
-        Window(lambda: _window_state(bridge, trainer), change) as window,
+        Window(
+            lambda: render_page(trainer.app), lambda: _window_state(bridge, trainer), change
+        ) as window,
     ):
         relay = asyncio.create_task(_relay(bridge, trainer))
         closed = asyncio.create_task(window.show())
@@ -87,7 +90,7 @@ def _window_state(bridge: Bridge, trainer: VirtualTrainer) -> dict:
     erg = isinstance(wanted.load, SetPower)
     return {
         "name": trainer.identity.name,
-        "rouvy": trainer.server.has_clients,
+        "app_connected": trainer.server.has_clients,
         "kickr": bridge.connected,
         "error": bridge.error,
         "power": telemetry and telemetry.power,
@@ -115,6 +118,7 @@ async def _virtual_trainer(
     args: argparse.Namespace, on_command: Callable[[Command], None]
 ) -> AsyncIterator[VirtualTrainer]:
     trainer = VirtualTrainer(
+        DEFAULT_APP,
         on_command,
         address=args.address or local_ipv4_address(),
         port=args.port,
@@ -139,7 +143,7 @@ def build_parser() -> argparse.ArgumentParser:
     network.add_argument("--address", help="IPv4 address of this computer to serve on")
     network.add_argument("--port", type=int, default=DEFAULT_PORT)
     network.add_argument(
-        "--name", default=DEFAULT_NAME, help="name shown in Rouvy (default: %(default)s)"
+        "--name", help=f"name shown in Rouvy (default: {DEFAULT_APP.trainer_name})"
     )
 
     trainer = argparse.ArgumentParser(add_help=False)

@@ -52,16 +52,23 @@ python -m virtual_gear_bridge ride --gear 42x14
 
 | Module | Job |
 | --- | --- |
-| `virtual_trainer.py` | the trainer Rouvy sees |
+| `apps/` | one module per training app: how it recognises the trainer, and its help texts |
+| `virtual_trainer.py`, `services.py` | the trainer the app sees |
 | `dircon.py` | Bluetooth services over the network |
-| `zwift.py`, `ftms.py` | messages to and from Rouvy |
+| `zwift.py`, `ftms.py` | messages to and from the training app |
 | `model.py` | the commands and readings passed between modules |
 | `gears.py` | gear ratio to wheel size |
-| `bridge.py` | keeps the KICKR in the state Rouvy asked for |
+| `bridge.py` | keeps the KICKR in the state the training app asked for |
 | `kickr.py`, `wahoo.py` | KICKR connection and commands |
 | `window.py`, `window.html` | the window, a page served only to this computer |
 | `settings.py` | remembers the gear in `.virtual-gear-bridge.json` in your home folder |
 | `cli.py` | the commands above |
+
+### Add a training app
+
+1. Add `apps/<app>.py` with a `TrainingApp`. `apps/rouvy.py` is the example and `apps/base.py`
+   lists what it needs.
+2. Put it in the list in `apps/__init__.py`. The window and its help follow.
 
 Run the tests:
 

@@ -3,22 +3,23 @@ import struct
 import unittest
 
 from virtual_gear_bridge import ftms, zwift
+from virtual_gear_bridge.apps.rouvy import ROUVY, identity_for
 from virtual_gear_bridge.dircon import encode_packet
 from virtual_gear_bridge.model import SetGearRatio, SetGrade, Telemetry
-from virtual_gear_bridge.virtual_trainer import VirtualTrainer, identity_for
+from virtual_gear_bridge.virtual_trainer import VirtualTrainer
 
 
 class IdentityTests(unittest.TestCase):
     def test_identity_follows_the_address(self):
-        identity = identity_for("192.168.1.16")
+        identity = identity_for("192.168.1.16", ROUVY.trainer_name)
         self.assertEqual(identity.name, "KICKR V5 Virtual")
         self.assertEqual((identity.serial, identity.mac), ("34535", "24:DC:C3:E3:86:E7"))
-        self.assertNotEqual(identity.mac, identity_for("192.168.1.4").mac)
+        self.assertNotEqual(identity.mac, identity_for("192.168.1.4", ROUVY.trainer_name).mac)
 
     def test_custom_name_is_another_trainer(self):
         identity = identity_for("10.0.0.1", "Mine")
         self.assertEqual(identity.name, "Mine")
-        self.assertNotEqual(identity.mac, identity_for("10.0.0.1").mac)
+        self.assertNotEqual(identity.mac, identity_for("10.0.0.1", ROUVY.trainer_name).mac)
         self.assertEqual(identity, identity_for("10.0.0.1", "Mine"))
 
 
@@ -27,7 +28,7 @@ class VirtualTrainerTests(unittest.IsolatedAsyncioTestCase):
 
     async def asyncSetUp(self):
         self.commands = []
-        self.trainer = VirtualTrainer(self.commands.append, address="127.0.0.1", port=0)
+        self.trainer = VirtualTrainer(ROUVY, self.commands.append, address="127.0.0.1", port=0)
         await self.trainer.start(advertise=False)
         self.reader, self.writer = await asyncio.open_connection(
             "127.0.0.1", self.trainer.server.port

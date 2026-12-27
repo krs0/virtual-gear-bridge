@@ -14,7 +14,8 @@ dependencies = ["bleak>=0.22", "zeroconf>=0.131"]
 virtual-gear-bridge = "virtual_gear_bridge.cli:main"
 
 [tool.setuptools]
-packages = ["virtual_gear_bridge"]
+packages = ["virtual_gear_bridge", "virtual_gear_bridge.apps"]
 
 [tool.setuptools.package-data]
 virtual_gear_bridge = ["window.html"]
+"virtual_gear_bridge.apps" = ["*.html"]
