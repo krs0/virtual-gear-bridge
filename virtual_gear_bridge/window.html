@@ -79,8 +79,16 @@
   .teeth-input:hover { border-color: #6b757c; }
   .teeth-input:focus { cursor: text; background: var(--asphalt); border-color: var(--paint); outline: none; }
   .teeth-input::-webkit-inner-spin-button { display: none; }
+  .gear-wrap::after, .ratio::after {
+    content: attr(data-tip); position: absolute; left: 50%; z-index: 1; width: 290px; transform: translateX(-50%);
+    padding: 8px 12px; border-radius: 8px; background: var(--chalk); color: var(--asphalt);
+    font-size: 14px; text-align: center; visibility: hidden; pointer-events: none;
+  }
+  .gear-wrap::after { top: calc(100% - 4px); }
+  .ratio::after { bottom: calc(100% + 6px); }
+  .gear-wrap:has(.teeth-input:hover, .teeth-input:focus)::after, .ratio:hover::after { visibility: visible; }
   #chain-hint { color: var(--dust); font-size: 13px; text-align: center; margin-top: 8px; }
-  .ratio { display: flex; align-items: baseline; justify-content: space-between; }
+  .ratio { position: relative; display: flex; align-items: baseline; justify-content: space-between; }
   .ratio output { font: 600 60px/1 var(--numbers); color: var(--paint); font-variant-numeric: tabular-nums; }
   .ratio span { color: var(--dust); text-align: right; max-width: 170px; }
 
@@ -157,7 +165,7 @@
 
 <main>
   <section class="gear" aria-label="Current gear">
-    <div class="gear-wrap">
+    <div class="gear-wrap" data-tip="Your bike's gear: the teeth your chain sits on. Changing it here doesn't shift.">
     <svg viewBox="0 0 400 176" aria-hidden="true" fill="none">
       <path id="chain" transform="matrix(-1 0 0 1 400 0)" stroke="#6b757c" stroke-width="5" stroke-dasharray="6 3" stroke-linecap="butt"/>
       <g id="ring" stroke="#f1f3ee">
@@ -170,14 +178,14 @@
         <path id="cog-notches" stroke="#1f2428" stroke-width="3.5"/>
       </g>
     </svg>
-    <input id="chainring" class="teeth-input" type="number" min="20" max="70" style="left: 78.75%; top: 50.57%" aria-label="Front ring teeth" title="Click to change the front ring">
-    <input id="cog-teeth" class="teeth-input" type="number" min="9" max="60" style="left: 21.25%; top: 50.57%" aria-label="Rear cog teeth" title="Click to change the rear cog">
+    <input id="chainring" class="teeth-input" type="number" min="20" max="70" style="left: 78.75%; top: 50.57%" aria-label="Front ring teeth" aria-describedby="chain-hint">
+    <input id="cog-teeth" class="teeth-input" type="number" min="9" max="60" style="left: 21.25%; top: 50.57%" aria-label="Rear cog teeth" aria-describedby="chain-hint">
     </div>
-    <div class="ratio">
+    <div class="ratio" data-tip="The gear you feel. Higher is harder. Shift in {{app}} to change it.">
       <output id="ratio">–</output>
       <span id="ratio-hint"></span>
     </div>
-    <p id="chain-hint">Click a number: front ring × rear cog, in teeth</p>
+    <p id="chain-hint">Your bike's gear, in teeth. Click a number to correct it.</p>
     <p id="problem" role="alert" hidden></p>
     <dl>
       <div><dt>Power</dt><dd><b id="power">–</b> <small>W</small></dd></div>
@@ -207,6 +215,17 @@
     <details name="help">
       <summary>How it should look in {{app}}</summary>
 {{setup_help}}
+    </details>
+
+    <details name="help">
+      <summary>Your bike's gear and {{app}}'s gears</summary>
+      <table>
+        <tr><td>Your bike</td><td>The two numbers in the picture, such as <b>39 and 14</b>: the teeth your chain sits on, front and back. The chain stays there while you ride.</td></tr>
+        <tr><td>{{app}}</td><td>The big yellow number, such as <b>2.04</b>: the gear you feel. Higher is harder. It changes each time you shift.</td></tr>
+      </table>
+      <p>The app needs your bike's gear to make {{app}}'s gears feel right. {{app}} doesn't know it, and may show other teeth or a gear number. That's fine.</p>
+      <p><b>Want it easier or harder?</b> Shift in {{app}}. Don't change your bike's gear here: that shifts nothing and makes every gear feel wrong.</p>
+      <p><b>Every gear feels too easy or too hard?</b> Count the teeth your chain sits on, and correct the numbers in the picture. Do the same if you move the chain or change the cog.</p>
     </details>
 
     <details name="help">
@@ -294,7 +313,7 @@
     renderHelp(s);
     const ratio = s?.app_connected ? s.ratio : null;
     text("ratio", ratio === null ? "–" : ratio.toFixed(2));
-    text("ratio-hint", ratio === null ? "No virtual gear yet" : "virtual gear: wheel turns per pedal turn");
+    text("ratio-hint", ratio === null ? "No virtual gear yet" : "virtual gear from {{app}}");
     if (!s?.app_connected) text("hill", "–");
     if (!s) return;
     for (const label of document.querySelectorAll(".trainer-name"))

@@ -64,7 +64,7 @@ You can also [build the installer yourself](docs/development.md#build-the-instal
 ### First time only
 
 - **Windows Firewall** may ask about Virtual Gear Bridge. Click **Allow**.
-- **In the app**, click the front ring and rear cog numbers on the gear picture and enter the teeth your chain sits on.
+- **In the app**, click the front ring and rear cog numbers on the gear picture and enter the teeth your chain sits on. This doesn't shift: it tells the app what your bike has, so Rouvy's gears feel right.
 - **In Rouvy**, choose these devices:
 
 | Rouvy slot | Choose |
