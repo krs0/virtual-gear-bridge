@@ -38,7 +38,7 @@
   .icon::after {
     content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; z-index: 1;
     padding: 5px 9px; border-radius: 6px; background: var(--chalk); color: var(--asphalt);
-    font: 13px "Segoe UI", sans-serif; visibility: hidden; pointer-events: none;
+    font: 13px "Segoe UI", sans-serif; white-space: nowrap; visibility: hidden; pointer-events: none;
   }
   .icon:hover::after, .icon:focus-visible::after { visibility: visible; }
   button:focus-visible { outline: 2px solid var(--paint); outline-offset: 2px; }
@@ -62,8 +62,9 @@
   .tile { cursor: pointer; }
   .tile:hover, .tile[aria-expanded="true"] { background: #262c31; }
   .tile:focus-visible { outline: 2px solid var(--paint); outline-offset: 2px; }
-  .device-help { background: var(--panel); border-radius: 10px; padding: 12px 16px; margin-top: 10px; }
+  .device-help { position: relative; background: var(--panel); border-radius: 10px; padding: 12px 16px; margin-top: 10px; }
   .device-help h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  #open-setup { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; font-size: 16px; }
   .device-help ol { color: var(--dust); font-size: 14px; }
   .device-help li + li { margin-top: 4px; }
   .device-help li:empty { min-height: 1.45em; list-style: none; }
@@ -87,7 +88,7 @@
   .gear-wrap::after { top: calc(100% - 4px); }
   .ratio::after { bottom: calc(100% + 6px); }
   .gear-wrap:has(.teeth-input:hover, .teeth-input:focus)::after, .ratio:hover::after { visibility: visible; }
-  #chain-hint { color: var(--dust); font-size: 13px; text-align: center; margin-top: 8px; }
+  #chain-hint, #problem { color: var(--dust); font-size: 13px; text-align: center; margin: 2px 0 12px; }
   .ratio { position: relative; display: flex; align-items: baseline; justify-content: space-between; }
   .ratio output { font: 600 60px/1 var(--numbers); color: var(--paint); font-variant-numeric: tabular-nums; }
   .ratio span { color: var(--dust); text-align: right; max-width: 170px; }
@@ -136,7 +137,7 @@
   td { padding: 8px 0; vertical-align: top; border-top: 1px solid var(--line); }
   tr:first-child td { border: 0; }
   td:first-child { color: var(--chalk); width: 92px; padding-right: 10px; }
-  #problem { color: #ff9d80; font-size: 13px; }
+  #problem { color: #ff9d80; }
 </style>
 
 <header>
@@ -159,6 +160,7 @@
   </ul>
   <section id="device-help" class="device-help" aria-live="polite" hidden>
     <h3 id="device-help-title"></h3>
+    <button id="open-setup" class="icon" data-tip="How it should look in {{app}}" aria-label="How it should look in {{app}}">?</button>
     <ol id="device-steps"></ol>
   </section>
 </header>
@@ -178,15 +180,15 @@
         <path id="cog-notches" stroke="#1f2428" stroke-width="3.5"/>
       </g>
     </svg>
-    <input id="chainring" class="teeth-input" type="number" min="20" max="70" style="left: 78.75%; top: 50.57%" aria-label="Front ring teeth" aria-describedby="chain-hint">
-    <input id="cog-teeth" class="teeth-input" type="number" min="9" max="60" style="left: 21.25%; top: 50.57%" aria-label="Rear cog teeth" aria-describedby="chain-hint">
+    <input id="chainring" class="teeth-input" type="number" min="20" max="70" style="top: 50.57%" aria-label="Front ring teeth" aria-describedby="chain-hint">
+    <input id="cog-teeth" class="teeth-input" type="number" min="9" max="60" style="top: 50.57%" aria-label="Rear cog teeth" aria-describedby="chain-hint">
     </div>
+    <p id="chain-hint">Your bike's gear, in teeth. Click a number to correct it.</p>
+    <p id="problem" role="alert" hidden></p>
     <div class="ratio" data-tip="The gear you feel. Higher is harder. Shift in {{app}} to change it.">
       <output id="ratio">–</output>
       <span id="ratio-hint"></span>
     </div>
-    <p id="chain-hint">Your bike's gear, in teeth. Click a number to correct it.</p>
-    <p id="problem" role="alert" hidden></p>
     <dl>
       <div><dt>Power</dt><dd><b id="power">–</b> <small>W</small></dd></div>
       <div><dt>Cadence</dt><dd><b id="cadence">–</b> <small>rpm</small></dd></div>
@@ -212,7 +214,7 @@
       </ol>
     </details>
 
-    <details name="help">
+    <details name="help" id="setup-help">
       <summary>How it should look in {{app}}</summary>
 {{setup_help}}
     </details>
@@ -356,6 +358,7 @@
     if (key === shownSteps) return;
     shownSteps = key;
     text("device-help-title", title);
+    $("open-setup").hidden = openDevice !== "app";
     $("device-steps").replaceChildren(...list.map(item => {
       const li = document.createElement("li"); li.textContent = item; return li;
     }));
@@ -368,12 +371,15 @@
 
   // The real chainring and cog, to scale. Computed with the ring on the left, then drawn
   // mirrored: a bike seen from its right side.
-  const ring = {x: 85, y: 88, r: 0, teeth: 0}, cog = {x: 315, y: 88, r: 0, teeth: 0};
+  const ring = {x: 0, y: 88, r: 0, teeth: 0}, cog = {x: 0, y: 88, r: 0, teeth: 0};
   function draw(chainring, teeth) {
     if (ring.teeth === chainring && cog.teeth === teeth) return;
     const scale = Math.min(1.6, 80 / Math.max(chainring, teeth));
     ring.teeth = chainring; cog.teeth = teeth;
     ring.r = chainring * scale; cog.r = teeth * scale;
+    // The bigger wheel sticks out further, so centre the outline and not the axles.
+    ring.x = 85 + (ring.r - cog.r) / 2; cog.x = ring.x + 230;
+    $("chainring").style.left = `${100 - ring.x / 4}%`; $("cog-teeth").style.left = `${100 - cog.x / 4}%`;
     $("ring-rim").setAttribute("r", ring.r - 4); $("cog-rim").setAttribute("r", cog.r - 4);
     // Three notches make the turning visible; more would seem to stand still at speed.
     $("cog-notches").setAttribute("d", [0, 120, 240].map(angle => {
@@ -480,6 +486,7 @@
     });
   $("open-settings").addEventListener("click", () => $("settings").showModal());
   $("open-help").addEventListener("click", () => $("help").showModal());
+  $("open-setup").addEventListener("click", () => { $("setup-help").open = true; $("help").showModal(); });
   for (const button of document.querySelectorAll(".close"))
     button.addEventListener("click", () => button.closest("dialog").close());
 

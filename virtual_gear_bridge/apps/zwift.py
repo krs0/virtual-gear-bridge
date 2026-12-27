@@ -47,7 +47,7 @@ ZWIFT = TrainingApp(
     role_hint="power source, cadence and controllable trainer",
     setup_help=resources.files(__package__).joinpath("zwift.html").read_text("utf-8"),
     clicks_help="Pair them in Zwift, under Controls.",
-    version_help="<b>Not tested yet</b> with this app.",
+    version_help="No minimum known for this app. Restart Zwift to get updates.",
     session=Session,
     publish_seconds=0.1,
 )
