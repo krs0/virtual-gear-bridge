@@ -59,16 +59,32 @@ async def run_ride(args: argparse.Namespace) -> None:
 
 async def run_app(args: argparse.Namespace) -> None:
     bridge = _bridge(args)
+    hidden = settings.load_hidden_apps()
+
+    def shown() -> list[str]:
+        return [key for key in APPS if key not in hidden or key == host.trainer.app.key]
+
+    async def use(app: TrainingApp) -> None:
+        if app is not host.trainer.app:
+            await host.use(app)
+            bridge.handle(SetGearRatio(None))  # the other app's gear means nothing here
+            settings.save_app(app.key)
 
     async def change(values: dict) -> None:
+        nonlocal hidden
+        if "shown" in values:
+            wanted = values["shown"]
+            if not isinstance(wanted, list) or not any(key in wanted for key in APPS):
+                raise ValueError("at least one training app has to stay on")
+            if host.trainer.app.key not in wanted:
+                await use(next(app for key, app in APPS.items() if key in wanted))
+            hidden = [key for key in APPS if key not in wanted]
+            settings.save_hidden_apps(hidden)
         if "app" in values:
             app = APPS.get(str(values["app"]))
             if app is None:
                 raise ValueError("unknown training app")
-            if app is not host.trainer.app:
-                await host.use(app)
-                bridge.handle(SetGearRatio(None))  # the other app's gear means nothing here
-                settings.save_app(app.key)
+            await use(app)
         if "gear" in values:
             gear = PhysicalGear.parse(str(values["gear"]))
             bridge.use_gear(gear)
@@ -77,8 +93,8 @@ async def run_app(args: argparse.Namespace) -> None:
     async with (
         _host(args, bridge.handle) as host,
         Window(
-            lambda: render_page(host.trainer.app, APPS.values()),
-            lambda: _window_state(bridge, host.trainer),
+            lambda: render_page(host.trainer.app, APPS.values(), shown()),
+            lambda: _window_state(bridge, host.trainer) | {"shown": shown()},
             change,
         ) as window,
     ):

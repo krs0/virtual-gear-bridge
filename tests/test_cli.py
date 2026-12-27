@@ -1,3 +1,4 @@
+import asyncio
 import contextlib
 import io
 import socket
@@ -30,3 +31,51 @@ class CliTests(unittest.TestCase):
                 self.assertRaisesRegex(SystemExit, "^error: .* already open"),
             ):
                 cli.main()
+
+
+class ShownAppsTests(unittest.IsolatedAsyncioTestCase):
+    async def test_turning_off_the_app_in_use_switches_to_the_other(self):
+        test = self
+
+        class FakeWindow:
+            def __init__(self, page, state, change):
+                self.state, self.change = state, change
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_):
+                pass
+
+            async def show(self):
+                test.assertEqual(self.state()["shown"], ["rouvy", "zwift"])
+                for bad in ([], ["other"], "rouvy", None):
+                    with test.assertRaises(ValueError):
+                        await self.change({"shown": bad})
+                await self.change({"shown": ["zwift"]})
+                test.assertEqual(self.state()["app"], "zwift")
+                test.assertEqual(self.state()["shown"], ["zwift"])
+                await self.change({"shown": ["rouvy", "zwift"]})
+                test.assertEqual(self.state()["app"], "zwift")
+                test.assertEqual(self.state()["shown"], ["rouvy", "zwift"])
+
+        async def relay(*_):
+            await asyncio.Event().wait()
+
+        async def advertise(*_):
+            pass
+
+        with socket.create_server(("127.0.0.1", 0)) as free:
+            port = str(free.getsockname()[1])
+        argv = ["app", "--for", "rouvy", "--address", "127.0.0.1", "--port", port]
+        with (
+            patch.object(cli, "Window", FakeWindow),
+            patch.object(cli, "_relay", relay),
+            patch("virtual_gear_bridge.dircon.DirconServer.advertise", advertise),
+            patch.object(cli.settings, "load_hidden_apps", return_value=[]),
+            patch.object(cli.settings, "save_app") as save_app,
+            patch.object(cli.settings, "save_hidden_apps") as save_hidden,
+        ):
+            await cli.run_app(cli.build_parser().parse_args(argv))
+        save_app.assert_called_once_with("zwift")
+        self.assertEqual([call.args[0] for call in save_hidden.call_args_list], [["rouvy"], []])

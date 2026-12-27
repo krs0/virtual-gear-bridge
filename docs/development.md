@@ -61,7 +61,7 @@ python -m virtual_gear_bridge ride --gear 42x14
 | `bridge.py` | keeps the KICKR in the state the training app asked for |
 | `kickr.py`, `wahoo.py` | KICKR connection and commands |
 | `window.py`, `window.html` | the window, a page served only to this computer |
-| `settings.py` | remembers the gear and the training app in `.virtual-gear-bridge.json` in your home folder |
+| `settings.py` | remembers the gear, the training app and which apps are turned off in `.virtual-gear-bridge.json` in your home folder |
 | `cli.py` | the commands above |
 
 ### Add a training app

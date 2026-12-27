@@ -32,15 +32,28 @@ _SECURITY_HEADERS = (
 )
 
 
-def render_page(app: TrainingApp, choices: Iterable[TrainingApp]) -> bytes:
-    """The page, with the {{marks}} filled in for this training app."""
+def render_page(
+    app: TrainingApp, choices: Iterable[TrainingApp], shown: Iterable[str] | None = None
+) -> bytes:
+    """The page, with the {{marks}} filled in for this training app.
+
+    `shown` has the keys of the choices that are turned on, all of them by default.
+    """
+    choices = list(choices)
+    on = {choice.key for choice in choices} if shown is None else set(shown)
     values = {
         "app": app.name,
         "key": app.key,
         "choices": "".join(
             f'<button data-app="{choice.key}" style="--brand: {choice.color}" '
-            f'aria-pressed="{str(choice is app).lower()}">'
+            f'aria-pressed="{str(choice is app).lower()}"{"" if choice.key in on else " hidden"}>'
             f"{html.escape(choice.name)}</button>"
+            for choice in choices
+        ),
+        "switches": "".join(
+            f'<label style="--brand: {choice.color}">{html.escape(choice.name)}'
+            f'<input type="checkbox" role="switch" data-show="{choice.key}"'
+            f'{" checked" if choice.key in on else ""}></label>'
             for choice in choices
         ),
         "role": app.role,

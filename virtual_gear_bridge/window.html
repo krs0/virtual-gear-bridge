@@ -43,6 +43,7 @@
   .apps button { flex: 1; padding: 6px 0; background: none; border-color: transparent; color: var(--brand); }
   .apps button:hover { border-color: var(--brand); }
   .apps button[aria-pressed="true"] { background: var(--brand); color: var(--asphalt); font-weight: 600; }
+  .apps:not(:has(button:not([hidden]) ~ button:not([hidden]))) { display: none; } /* nothing to switch */
   .links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; list-style: none; padding: 0; }
   .links li { background: var(--panel); border-radius: 10px; padding: 10px 14px 10px 36px; position: relative; }
   .links li::before {
@@ -91,14 +92,20 @@
     border: 0; background: var(--asphalt); color: var(--chalk);
   }
   h2 { font-size: 22px; font-weight: 600; }
-  #ask { width: 270px; height: fit-content; margin: auto; padding: 18px; background: #262c31; border-radius: 14px; text-align: center; }
-  #ask::backdrop { background: rgb(0 0 0 / .55); }
-  #ask h2 { font-size: 17px; }
-  #ask p { color: var(--dust); font-size: 14px; margin-top: 2px; }
-  #ask form { display: flex; gap: 8px; margin-top: 14px; }
-  #ask button { flex: 1; border-color: transparent; background: var(--line); }
-  #ask button:hover { border-color: var(--chalk); }
+  .box { width: 270px; height: fit-content; margin: auto; padding: 18px; background: #262c31; border-radius: 14px; text-align: center; }
+  .box::backdrop { background: rgb(0 0 0 / .55); }
+  .box h2 { font-size: 17px; }
+  .box p { color: var(--dust); font-size: 14px; margin-top: 2px; }
+  .box form { display: flex; gap: 8px; margin-top: 14px; }
+  .box button { flex: 1; border-color: transparent; background: var(--line); }
+  .box button:hover { border-color: var(--chalk); }
   #ask-yes { background: var(--brand) !important; color: var(--asphalt); font-weight: 600; }
+  #settings label { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--panel); cursor: pointer; }
+  #settings input { appearance: none; width: 38px; height: 22px; border-radius: 11px; cursor: pointer; background: radial-gradient(circle at 11px 50%, var(--dust) 7px, var(--line) 7.5px); }
+  #settings input:checked { background: radial-gradient(circle at 27px 50%, #fff 7px, var(--brand) 7.5px); }
+  #settings input:disabled, #settings label:has(:disabled) { cursor: default; }
+  #settings input:focus-visible { outline: 2px solid var(--paint); outline-offset: 2px; }
+  #settings-problem { color: #ff9d80 !important; }
   .help { margin-top: 14px; }
   summary { cursor: pointer; padding: 12px 0; border-top: 1px solid var(--line); list-style-position: inside; }
   summary:focus-visible { outline: 2px solid var(--paint); outline-offset: 2px; border-radius: 4px; }
@@ -124,6 +131,9 @@
   <div class="bar">
     <h1 id="title" role="status">Starting</h1>
     <div class="tools">
+      <button class="icon" id="open-settings" aria-label="Settings" data-tip="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5.5" stroke-width="3"/><circle cx="12" cy="12" r="8.5" stroke-width="3" stroke-dasharray="3.34"/></svg>
+      </button>
       <button class="icon" id="open-help" aria-label="Help" data-tip="Help">?</button>
     </div>
   </div>
@@ -186,7 +196,7 @@
         <li><b>KICKR:</b> plug it in. Close other apps that use it, also on your phone.</li>
         <li><b>This app:</b> wait until KICKR turns green on the main screen.</li>
         <li><b>{{app}}:</b> always after this app. If it was already open, restart it when it can't find the trainer.</li>
-        <li><b>Zwift Clicks:</b> press a button on each to wake them.</li>
+        <li><b>Clicks:</b> press a button on each to wake them.</li>
       </ol>
     </details>
 
@@ -196,7 +206,7 @@
     </details>
 
     <details name="help">
-      <summary>Zwift Click buttons</summary>
+      <summary>Click buttons</summary>
       <svg class="clicks" viewBox="0 0 400 190" role="img" aria-label="Left Click: arrow buttons and minus, which shifts to an easier gear. Right Click: Y, Z, A and B buttons and plus, which shifts to a harder gear.">
         <g fill="#1f2428" stroke="#6b757c" stroke-width="2">
           <rect x="30" y="4" width="130" height="150" rx="34"/><rect x="240" y="4" width="130" height="150" rx="34"/>
@@ -219,7 +229,7 @@
       <summary>Versions and updates</summary>
       <table>
         <tr><td>{{app}}</td><td>{{version_help}}</td></tr>
-        <tr><td>Zwift Click V2</td><td>No published minimum found; <b>tested with 1.2.0</b>. Connect it in the Zwift Companion phone app to check and update.</td></tr>
+        <tr><td>Zwift Click V2</td><td>No published minimum found; <b>tested with 1.2.0</b>. Connect it in the Companion phone app to check and update.</td></tr>
         <tr><td>Zwift Cog</td><td>Just a metal cog, nothing to update.</td></tr>
         <tr><td>KICKR V5</td><td>No minimum known for this app. Open it in the Wahoo phone app to check and update.</td></tr>
       </table>
@@ -228,19 +238,27 @@
   </section>
 </dialog>
 
-<dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-text">
+<dialog id="settings" class="box" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <p>Show the apps you ride in. One has to stay on.</p>
+  {{switches}}
+  <p id="settings-problem" role="alert" hidden></p>
+  <form method="dialog"><button>Done</button></form>
+</dialog>
+
+<dialog id="ask" class="box" aria-labelledby="ask-title" aria-describedby="ask-text">
   <h2 id="ask-title"></h2>
   <p id="ask-text"></p>
   <form method="dialog">
     <button id="ask-no" value="no"></button>
-    <button id="ask-yes" value="yes">Switch</button>
+    <button id="ask-yes" value="yes"></button>
   </form>
 </dialog>
 
 <script>
   const $ = id => document.getElementById(id);
   const text = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value; };
-  let state = null, sent = null;
+  let state = null, sent = null, showing = false;
 
   function headline(s) {
     if (!s) return ["Starting…", "This only takes a moment."];
@@ -267,6 +285,7 @@
     if (!s) return;
     for (const label of document.querySelectorAll(".trainer-name"))
       if (label.textContent !== s.name) label.textContent = s.name;
+    if (!showing) showApps(s.shown);
     const erg = s.target !== null;
     text("load-name", erg ? "Target" : "Hill"); text("load-unit", erg ? "W" : "%");
     if (s.app_connected) text("load", erg ? s.target : (Math.round(s.grade * 10) / 10 || 0).toFixed(1));
@@ -377,10 +396,10 @@
   }
 
   // A small question in the window's own style. Without a colour it is just a message.
-  function ask(title, message, brand) {
+  function ask(title, message, brand, yes) {
     text("ask-title", title); text("ask-text", message);
     text("ask-no", brand ? "Cancel" : "OK");
-    $("ask-yes").hidden = !brand;
+    text("ask-yes", yes ?? ""); $("ask-yes").hidden = !brand;
     $("ask").style.setProperty("--brand", brand);
     $("ask").returnValue = "";
     $("ask").showModal();
@@ -394,7 +413,7 @@
       const app = button.dataset.app;
       if (app === "{{key}}") return;
       const brand = button.style.getPropertyValue("--brand");
-      if (state?.app_connected && !await ask(`Switch to ${button.textContent}?`, "{{app}} will lose the trainer until you switch back.", brand)) return;
+      if (state?.app_connected && !await ask(`Switch to ${button.textContent}?`, "{{app}} will lose the trainer until you switch back.", brand, "Switch")) return;
       let problem = "";
       try {
         const answer = await fetch("/change", {method: "POST", body: JSON.stringify({app})});
@@ -403,6 +422,32 @@
       if (problem) ask("Could not switch", problem, "");
     });
 
+  // Settings: which training apps have a button at the top.
+  const switches = [...document.querySelectorAll("[data-show]")];
+  function showApps(shown) {
+    for (const button of document.querySelectorAll("[data-app]")) button.hidden = !shown.includes(button.dataset.app);
+    for (const input of switches) {
+      input.checked = shown.includes(input.dataset.show);
+      input.disabled = input.checked && shown.length === 1;
+    }
+  }
+  for (const input of switches)
+    input.addEventListener("change", async () => {
+      showing = true; // the state must not undo this before it is saved
+      const shown = switches.filter(other => other.checked).map(other => other.dataset.show);
+      const brand = input.parentElement.style.getPropertyValue("--brand");
+      let problem = "";
+      if (input.dataset.show !== "{{key}}" || input.checked || !state?.app_connected
+          || await ask("Turn off {{app}}?", "{{app}} will lose the trainer.", brand, "Turn off")) {
+        try {
+          const answer = await fetch("/change", {method: "POST", body: JSON.stringify({shown})});
+          if (answer.ok) showApps(shown); else problem = "Not saved. Please try again.";
+        } catch { problem = "Not saved: the app has stopped."; }
+      } else input.checked = true;
+      text("settings-problem", problem); $("settings-problem").hidden = !problem;
+      showing = false;
+    });
+  $("open-settings").addEventListener("click", () => $("settings").showModal());
   $("open-help").addEventListener("click", () => $("help").showModal());
   for (const button of document.querySelectorAll(".close"))
     button.addEventListener("click", () => button.closest("dialog").close());

@@ -89,6 +89,7 @@ Then, on the smart trainer, turn on **Virtual Shifting** (it needs a paired Clic
 - **ERG workouts** don't need this app: Rouvy sets the watts, so gears don't matter. You can pair the KICKR directly for those.
 - **Weight** comes from your Rouvy profile. To set it yourself, start the app from a command line with `--weight`, for example `python -m virtual_gear_bridge app --weight 87`.
 - **Closing the window** stops the app.
+- **Settings** (the cog wheel) turns off a training app you don't use.
 - **Help** (the question mark) in the app has more on Rouvy's settings, the Click buttons and versions.
 
 ## How it works

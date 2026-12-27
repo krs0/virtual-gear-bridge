@@ -1,4 +1,4 @@
-"""What this app has to remember: where the chain sits, and the training app."""
+"""What this app has to remember: where the chain sits, and the training apps."""
 
 import json
 import logging
@@ -35,6 +35,16 @@ def save_app(key: str, path: Path = PATH) -> None:
     _save(path, app=key)
 
 
+def load_hidden_apps(path: Path = PATH) -> list[str]:
+    """The keys of the training apps turned off in the window. A new app starts turned on."""
+    hidden = _load(path).get("hidden_apps")
+    return hidden if isinstance(hidden, list) else []
+
+
+def save_hidden_apps(keys: list[str], path: Path = PATH) -> None:
+    _save(path, hidden_apps=keys)
+
+
 def _load(path: Path) -> dict:
     try:
         saved = json.loads(path.read_text("utf-8"))
@@ -48,5 +58,5 @@ def _load(path: Path) -> dict:
     return {}
 
 
-def _save(path: Path, **changes: str) -> None:
+def _save(path: Path, **changes: str | list[str]) -> None:
     path.write_text(json.dumps(_load(path) | changes), "utf-8")

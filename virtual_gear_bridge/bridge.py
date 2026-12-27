@@ -29,7 +29,7 @@ LOG = logging.getLogger(__name__)
 
 RETRY_SECONDS = 2
 CONNECT_PROBLEM = (  # what people see; the log has the details
-    "Check that the KICKR isn't in use in another app, such as Zwift or Rouvy, "
+    "Check that the KICKR isn't in use in another app, "
     "also on your phone."
 )
 DEFAULT_WEIGHT_KG = 83.0  # until the app sends its own

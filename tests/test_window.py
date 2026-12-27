@@ -1,6 +1,7 @@
 import asyncio
 import dataclasses
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +9,7 @@ from unittest import mock
 
 from virtual_gear_bridge import settings
 from virtual_gear_bridge.apps import APPS, DEFAULT_APP
+from virtual_gear_bridge.bridge import CONNECT_PROBLEM
 from virtual_gear_bridge.gears import PhysicalGear
 from virtual_gear_bridge.window import Window, render_page
 
@@ -82,6 +84,24 @@ class PageTests(unittest.TestCase):
                 for part in (app.setup_help, app.clicks_help, app.version_help):
                     self.assertIn(part, page)
 
+    def test_an_app_that_is_turned_off_has_no_button(self):
+        page = render_page(APPS["rouvy"], APPS.values(), ["rouvy"]).decode()
+        self.assertRegex(page, 'data-app="zwift"[^>]* hidden>')
+        self.assertNotRegex(page, 'data-app="rouvy"[^>]* hidden>')
+        self.assertRegex(page, 'data-show="rouvy" checked>')
+        self.assertRegex(page, 'data-show="zwift">')
+
+    def test_no_mention_of_an_app_that_is_turned_off(self):
+        for app in APPS.values():
+            page = render_page(app, APPS.values(), [app.key]).decode()
+            page = re.sub(r'(?s)<style>.*?</style>|<script>.*?</script>|<dialog id="settings".*?</dialog>', "", page)
+            page = re.sub(r"<button data-app=[^>]* hidden>.*?</button>", "", page)
+            page = re.sub(r"Zwift (Click V2|Cog)", "", page)  # what the hardware is called
+            for other in APPS.values():
+                if other is not app:
+                    with self.subTest(app=app.key, other=other.key):
+                        self.assertNotIn(other.name.lower(), (page + CONNECT_PROBLEM).lower())
+
     def test_another_app_leaves_no_trace_of_the_default_one(self):
         other = dataclasses.replace(
             DEFAULT_APP, key="other", name="Other", setup_help="", clicks_help="", version_help="",
@@ -93,6 +113,15 @@ class PageTests(unittest.TestCase):
 
 
 class SettingsTests(unittest.TestCase):
+    def test_remembers_which_apps_are_turned_off(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "settings.json")
+            self.assertEqual(settings.load_hidden_apps(path), [])
+            settings.save_hidden_apps(["zwift"], path)
+            self.assertEqual(settings.load_hidden_apps(path), ["zwift"])
+            path.write_text('{"hidden_apps": "zwift"}')
+            self.assertEqual(settings.load_hidden_apps(path), [])
+
     def test_remembers_the_gear_and_the_app(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder, "settings.json")
