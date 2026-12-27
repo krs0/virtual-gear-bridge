@@ -37,7 +37,11 @@
   .icon:hover::after, .icon:focus-visible::after { visibility: visible; }
   button:focus-visible { outline: 2px solid var(--paint); outline-offset: 2px; }
 
-  .links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; list-style: none; padding: 0; }
+  .apps { display: flex; gap: 4px; width: calc(50% - 5px); margin-top: 12px; padding: 4px; background: var(--panel); border-radius: 10px; }
+  .apps button { flex: 1; padding: 6px 0; background: none; border-color: transparent; color: var(--brand); }
+  .apps button:hover { border-color: var(--brand); }
+  .apps button[aria-pressed="true"] { background: var(--brand); color: var(--asphalt); font-weight: 600; }
+  .links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; list-style: none; padding: 0; }
   .links li { background: var(--panel); border-radius: 10px; padding: 10px 14px 10px 36px; position: relative; }
   .links li::before {
     content: ""; position: absolute; left: 14px; top: 17px;
@@ -85,6 +89,14 @@
     border: 0; background: var(--asphalt); color: var(--chalk);
   }
   h2 { font-size: 22px; font-weight: 600; }
+  #ask { width: 270px; height: fit-content; margin: auto; padding: 18px; background: #262c31; border-radius: 14px; text-align: center; }
+  #ask::backdrop { background: rgb(0 0 0 / .55); }
+  #ask h2 { font-size: 17px; }
+  #ask p { color: var(--dust); font-size: 14px; margin-top: 2px; }
+  #ask form { display: flex; gap: 8px; margin-top: 14px; }
+  #ask button { flex: 1; border-color: transparent; background: var(--line); }
+  #ask button:hover { border-color: var(--chalk); }
+  #ask-yes { background: var(--brand) !important; color: var(--asphalt); font-weight: 600; }
   .help { margin-top: 14px; }
   summary { cursor: pointer; padding: 12px 0; border-top: 1px solid var(--line); list-style-position: inside; }
   summary:focus-visible { outline: 2px solid var(--paint); outline-offset: 2px; border-radius: 4px; }
@@ -114,6 +126,7 @@
     </div>
   </div>
   <p id="hint"></p>
+  <div class="apps" role="group" aria-label="Training app">{{choices}}</div>
   <ul class="links">
     <li id="app" class="tile" role="button" tabindex="0" aria-expanded="false" aria-controls="device-help">{{app}} <small id="app-state"></small></li>
     <li id="kickr" class="tile" role="button" tabindex="0" aria-expanded="false" aria-controls="device-help">KICKR <small id="kickr-state"></small>
@@ -211,6 +224,15 @@
       <p>Close the phone apps afterwards, or they can keep the KICKR or Clicks to themselves.</p>
     </details>
   </section>
+</dialog>
+
+<dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-text">
+  <h2 id="ask-title"></h2>
+  <p id="ask-text"></p>
+  <form method="dialog">
+    <button id="ask-no" value="no"></button>
+    <button id="ask-yes" value="yes">Switch</button>
+  </form>
 </dialog>
 
 <script>
@@ -352,6 +374,33 @@
     });
   }
 
+  // A small question in the window's own style. Without a colour it is just a message.
+  function ask(title, message, brand) {
+    text("ask-title", title); text("ask-text", message);
+    text("ask-no", brand ? "Cancel" : "OK");
+    $("ask-yes").hidden = !brand;
+    $("ask").style.setProperty("--brand", brand);
+    $("ask").returnValue = "";
+    $("ask").showModal();
+    return new Promise(answer => $("ask").addEventListener(
+      "close", () => answer($("ask").returnValue === "yes"), {once: true}));
+  }
+
+  // Each training app has its own page. The state says when to load the other one.
+  for (const button of document.querySelectorAll("[data-app]"))
+    button.addEventListener("click", async () => {
+      const app = button.dataset.app;
+      if (app === "{{key}}") return;
+      const brand = button.style.getPropertyValue("--brand");
+      if (state?.app_connected && !await ask(`Switch to ${button.textContent}?`, "{{app}} will lose the trainer until you switch back.", brand)) return;
+      let problem = "";
+      try {
+        const answer = await fetch("/change", {method: "POST", body: JSON.stringify({app})});
+        if (!answer.ok) problem = "Please try again, or restart this app.";
+      } catch { problem = "The app has stopped."; }
+      if (problem) ask("Could not switch", problem, "");
+    });
+
   $("open-help").addEventListener("click", () => $("help").showModal());
   for (const button of document.querySelectorAll(".close"))
     button.addEventListener("click", () => button.closest("dialog").close());
@@ -382,7 +431,10 @@
   show(null);
   requestAnimationFrame(spin);
   const updates = new EventSource("/state");
-  updates.onmessage = e => show(JSON.parse(e.data));
+  updates.onmessage = e => {
+    const s = JSON.parse(e.data);
+    if (s.app !== "{{key}}") { updates.close(); location.reload(); } else show(s);
+  };
   // The browser retries on its own; only a window that stays disconnected needs a restart.
   updates.onerror = () => {
     show(null);

@@ -5,13 +5,14 @@ user changes to `on_change`. Only pages served from here may talk to it.
 """
 
 import asyncio
+import html
 import json
 import logging
 import os
 import re
 import tempfile
 import webbrowser
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Iterable
 from importlib import resources
 from pathlib import Path
 
@@ -31,10 +32,17 @@ _SECURITY_HEADERS = (
 )
 
 
-def render_page(app: TrainingApp) -> bytes:
+def render_page(app: TrainingApp, choices: Iterable[TrainingApp]) -> bytes:
     """The page, with the {{marks}} filled in for this training app."""
     values = {
         "app": app.name,
+        "key": app.key,
+        "choices": "".join(
+            f'<button data-app="{choice.key}" style="--brand: {choice.color}" '
+            f'aria-pressed="{str(choice is app).lower()}">'
+            f"{html.escape(choice.name)}</button>"
+            for choice in choices
+        ),
         "role": app.role,
         "role_hint": app.role_hint,
         "setup_help": app.setup_help,
@@ -50,7 +58,7 @@ class Window:
         self,
         page: Callable[[], bytes],
         state: Callable[[], dict],
-        on_change: Callable[[dict], None],
+        on_change: Callable[[dict], Awaitable[None]],
     ):
         self._page = page
         self._state = state
@@ -134,7 +142,7 @@ class Window:
                 change = json.loads(body)
                 if not isinstance(change, dict):
                     raise ValueError("expected an object")
-                self._on_change(change)
+                await self._on_change(change)
             except (ValueError, OSError) as error:
                 LOG.warning("Change refused: %r", error)
                 await _send(writer, "400 Bad Request", "text/plain", b"")

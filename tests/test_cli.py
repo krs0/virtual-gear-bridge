@@ -17,6 +17,8 @@ class CliTests(unittest.TestCase):
         self.assertIs(ride.run, cli.run_ride)
         self.assertEqual(ride.gear, PhysicalGear(34, 17))
         self.assertIs(parser.parse_args(["app"]).run, cli.run_app)
+        self.assertIsNone(ride.training_app)
+        self.assertEqual(parser.parse_args(["app", "--for", "zwift"]).training_app, "zwift")
 
     def test_busy_port_is_a_plain_error(self):
         with socket.create_server(("127.0.0.1", 0)) as busy:

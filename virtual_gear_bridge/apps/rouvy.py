@@ -31,6 +31,7 @@ def identity_for(address: str, name: str) -> Identity:
 ROUVY = TrainingApp(
     key="rouvy",
     name="Rouvy",
+    color="#d05cf5",
     trainer_name="KICKR V5 Virtual",
     identity=identity_for,
     services=(services.FITNESS_MACHINE, services.CYCLING_POWER, services.ZWIFT),

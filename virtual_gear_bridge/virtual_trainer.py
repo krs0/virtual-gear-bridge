@@ -1,5 +1,6 @@
 """The trainer the training app sees, and what it reports."""
 
+import asyncio
 import logging
 from collections.abc import Callable
 from uuid import UUID
@@ -27,7 +28,7 @@ class VirtualTrainer:
         self.app = app
         self.identity = app.identity(address, name or app.trainer_name)
         self._on_command = on_command
-        self._zwift = zwift.ZwiftSession(self.identity.serial)
+        self._zwift = app.session(self.identity.serial)
         self._power = ftms.PowerMeasurementEncoder()
         self.server = DirconServer(
             app.services, self._handle_write, self._app_left, address=address, port=port
@@ -64,3 +65,50 @@ class VirtualTrainer:
 
     def _app_left(self) -> None:
         self._on_command(SetGrade(0))  # never leave the rider on a climb
+
+
+class TrainerHost:
+    """Shows the one KICKR to one training app at a time. The KICKR itself is not involved."""
+
+    def __init__(self, create: Callable[[TrainingApp], VirtualTrainer], app: TrainingApp):
+        self._create = create
+        self._switching = asyncio.Lock()
+        self.trainer = create(app)
+
+    async def __aenter__(self) -> "TrainerHost":
+        try:
+            await self._start()
+        except BaseException:
+            await self.trainer.close()
+            raise
+        return self
+
+    async def __aexit__(self, *_) -> None:
+        await self.trainer.close()
+
+    async def use(self, app: TrainingApp) -> None:
+        async with self._switching:
+            previous = self.trainer.app
+            if app is previous:
+                return
+            await self._replace(app)
+            try:
+                await self._start()
+            except OSError:
+                await self._replace(previous)
+                await self._start()
+                raise
+
+    async def publish(self, telemetry: Callable[[], Telemetry]) -> None:
+        while True:
+            await self.trainer.publish(telemetry())
+            await asyncio.sleep(self.trainer.app.publish_seconds)
+
+    async def _replace(self, app: TrainingApp) -> None:
+        await self.trainer.close()
+        self.trainer = self._create(app)
+
+    async def _start(self) -> None:
+        await self.trainer.start()
+        app = self.trainer.app
+        LOG.info("In %s, choose %r as %s.", app.name, self.trainer.identity.name, app.role_hint)

@@ -1,4 +1,4 @@
-"""Virtual shifting in Rouvy for a Wahoo KICKR V5."""
+"""Virtual shifting for a Wahoo KICKR V5."""
 
 import argparse
 import asyncio
@@ -7,23 +7,21 @@ import errno
 import logging
 import sys
 import tempfile
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
 from . import settings
-from .apps import DEFAULT_APP
+from .apps import APPS, DEFAULT_APP, TrainingApp
 from .bridge import Bridge
 from .dircon import local_ipv4_address
 from .gears import PhysicalGear
 from .kickr import Kickr
 from .model import Command, SetGearRatio, SetGrade, SetPower, Telemetry
-from .virtual_trainer import DEFAULT_PORT, VirtualTrainer
+from .virtual_trainer import DEFAULT_PORT, TrainerHost, VirtualTrainer
 from .window import Window, render_page
 
 LOG = logging.getLogger("virtual_gear_bridge")
-PUBLISH_SECONDS = 0.25
 APP_NAME = "Virtual Gear Bridge"
 LOG_FILE = Path(tempfile.gettempdir(), "virtual-gear-bridge.log")  # used without a terminal
 
@@ -33,8 +31,8 @@ async def run_virtual(args: argparse.Namespace) -> None:
         LOG.info("%s", command)
 
     LOG.warning("Connection test only: no KICKR is connected, so do not ride")
-    async with _virtual_trainer(args, show) as trainer:
-        await _publish(trainer, Telemetry)
+    async with _host(args, show) as host:
+        await host.publish(Telemetry)
 
 
 async def run_kickr(args: argparse.Namespace) -> None:
@@ -55,25 +53,36 @@ async def run_kickr(args: argparse.Namespace) -> None:
 
 async def run_ride(args: argparse.Namespace) -> None:
     bridge = _bridge(args)
-    async with _virtual_trainer(args, bridge.handle) as trainer:
-        await _relay(bridge, trainer)
+    async with _host(args, bridge.handle) as host:
+        await _relay(bridge, host)
 
 
 async def run_app(args: argparse.Namespace) -> None:
     bridge = _bridge(args)
 
-    def change(values: dict) -> None:
-        gear = PhysicalGear.parse(str(values.get("gear")))
-        bridge.use_gear(gear)
-        settings.save_gear(gear)
+    async def change(values: dict) -> None:
+        if "app" in values:
+            app = APPS.get(str(values["app"]))
+            if app is None:
+                raise ValueError("unknown training app")
+            if app is not host.trainer.app:
+                await host.use(app)
+                bridge.handle(SetGearRatio(None))  # the other app's gear means nothing here
+                settings.save_app(app.key)
+        if "gear" in values:
+            gear = PhysicalGear.parse(str(values["gear"]))
+            bridge.use_gear(gear)
+            settings.save_gear(gear)
 
     async with (
-        _virtual_trainer(args, bridge.handle) as trainer,
+        _host(args, bridge.handle) as host,
         Window(
-            lambda: render_page(trainer.app), lambda: _window_state(bridge, trainer), change
+            lambda: render_page(host.trainer.app, APPS.values()),
+            lambda: _window_state(bridge, host.trainer),
+            change,
         ) as window,
     ):
-        relay = asyncio.create_task(_relay(bridge, trainer))
+        relay = asyncio.create_task(_relay(bridge, host))
         closed = asyncio.create_task(window.show())
         try:
             done, _ = await asyncio.wait({relay, closed}, return_when=asyncio.FIRST_COMPLETED)
@@ -90,6 +99,7 @@ def _window_state(bridge: Bridge, trainer: VirtualTrainer) -> dict:
     erg = isinstance(wanted.load, SetPower)
     return {
         "name": trainer.identity.name,
+        "app": trainer.app.key,
         "app_connected": trainer.server.has_clients,
         "kickr": bridge.connected,
         "error": bridge.error,
@@ -103,48 +113,37 @@ def _window_state(bridge: Bridge, trainer: VirtualTrainer) -> dict:
     }
 
 
-async def _relay(bridge: Bridge, trainer: VirtualTrainer) -> None:
+async def _relay(bridge: Bridge, host: TrainerHost) -> None:
     async with asyncio.TaskGroup() as tasks:
         tasks.create_task(bridge.run())
-        tasks.create_task(_publish(trainer, lambda: bridge.telemetry or Telemetry()))
+        tasks.create_task(host.publish(lambda: bridge.telemetry or Telemetry()))
 
 
 def _bridge(args: argparse.Namespace) -> Bridge:
     return Bridge(partial(Kickr, address=args.kickr), args.gear or settings.load_gear(), args.weight)
 
 
-@asynccontextmanager
-async def _virtual_trainer(
-    args: argparse.Namespace, on_command: Callable[[Command], None]
-) -> AsyncIterator[VirtualTrainer]:
-    trainer = VirtualTrainer(
-        DEFAULT_APP,
-        on_command,
-        address=args.address or local_ipv4_address(),
-        port=args.port,
-        name=args.name,
-    )
-    try:
-        await trainer.start()
-        LOG.info("In Rouvy, pair %r as the smart trainer. Ctrl+C stops.", trainer.identity.name)
-        yield trainer
-    finally:
-        await trainer.close()
+def _host(args: argparse.Namespace, on_command: Callable[[Command], None]) -> TrainerHost:
+    address = args.address or local_ipv4_address()
 
+    def create(app: TrainingApp) -> VirtualTrainer:
+        return VirtualTrainer(app, on_command, address=address, port=args.port, name=args.name)
 
-async def _publish(trainer: VirtualTrainer, telemetry: Callable[[], Telemetry]) -> None:
-    while True:
-        await trainer.publish(telemetry())
-        await asyncio.sleep(PUBLISH_SECONDS)
+    key = args.training_app or str(settings.load_app())
+    return TrainerHost(create, APPS.get(key, DEFAULT_APP))
 
 
 def build_parser() -> argparse.ArgumentParser:
     network = argparse.ArgumentParser(add_help=False)
+    network.add_argument(
+        "--for",
+        dest="training_app",
+        choices=APPS,
+        help="the training app you ride in (default: as last chosen in the window)",
+    )
     network.add_argument("--address", help="IPv4 address of this computer to serve on")
     network.add_argument("--port", type=int, default=DEFAULT_PORT)
-    network.add_argument(
-        "--name", help=f"name shown in Rouvy (default: {DEFAULT_APP.trainer_name})"
-    )
+    network.add_argument("--name", help="trainer name shown in the training app")
 
     trainer = argparse.ArgumentParser(add_help=False)
     trainer.add_argument(
@@ -157,7 +156,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--weight",
         type=float,
         metavar="KG",
-        help="rider plus bike (default: as set in Rouvy)",
+        help="rider plus bike (default: as set in the training app)",
     )
     trainer.add_argument("--kickr", metavar="ADDRESS", help="Bluetooth address, if you own several")
 
@@ -171,19 +170,19 @@ def build_parser() -> argparse.ArgumentParser:
     app.set_defaults(run=run_app)
 
     virtual = commands.add_parser(
-        "virtual", parents=[network], help="step 1: Rouvy to virtual trainer, no KICKR"
+        "virtual", parents=[network], help="step 1: training app to virtual trainer, no KICKR"
     )
     virtual.set_defaults(run=run_virtual)
 
     kickr = commands.add_parser(
-        "kickr", parents=[trainer], help="step 2: this app to KICKR, no Rouvy"
+        "kickr", parents=[trainer], help="step 2: this app to KICKR, no training app"
     )
     kickr.add_argument("--grade", type=float, default=0, help="grade to simulate, in percent")
     kickr.add_argument("--ratio", type=float, help="virtual gear ratio, for example 2.4")
     kickr.set_defaults(run=run_kickr)
 
     ride = commands.add_parser(
-        "ride", parents=[network, trainer], help="step 3: Rouvy to KICKR, without a window"
+        "ride", parents=[network, trainer], help="step 3: training app to KICKR, without a window"
     )
     ride.set_defaults(run=run_ride)
     return parser

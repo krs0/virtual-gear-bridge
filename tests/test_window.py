@@ -16,7 +16,7 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.changes = []
 
-        def change(values):
+        async def change(values):
             if "gear" not in values:
                 raise ValueError("no gear")
             self.changes.append(values)
@@ -77,7 +77,7 @@ class PageTests(unittest.TestCase):
     def test_every_app_fills_in_the_whole_page(self):
         for app in APPS.values():
             with self.subTest(app=app.key):
-                page = render_page(app).decode()
+                page = render_page(app, APPS.values()).decode()
                 self.assertNotIn("{{", page)
                 for part in (app.setup_help, app.clicks_help, app.version_help):
                     self.assertIn(part, page)
@@ -87,18 +87,22 @@ class PageTests(unittest.TestCase):
             DEFAULT_APP, key="other", name="Other", setup_help="", clicks_help="", version_help="",
             role="", role_hint="",
         )
-        page = render_page(other).decode()
+        page = render_page(other, [other]).decode()
         self.assertIn("Waiting for Other", page)
         self.assertNotIn(DEFAULT_APP.name.lower(), page.lower())
 
 
 class SettingsTests(unittest.TestCase):
-    def test_remembers_the_gear(self):
+    def test_remembers_the_gear_and_the_app(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder, "settings.json")
             self.assertEqual(settings.load_gear(path), settings.DEFAULT_GEAR)
             settings.save_gear(PhysicalGear(39, 14), path)
             self.assertEqual(settings.load_gear(path), PhysicalGear(39, 14))
+            self.assertIsNone(settings.load_app(path))
+            settings.save_app("zwift", path)
+            self.assertEqual(settings.load_app(path), "zwift")
+            self.assertEqual(settings.load_gear(path), PhysicalGear(39, 14))  # still there
             path.write_text("[]")
             with self.assertLogs(settings.LOG, "WARNING"):
                 self.assertEqual(settings.load_gear(path), settings.DEFAULT_GEAR)

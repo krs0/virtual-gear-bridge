@@ -1,12 +1,15 @@
 import asyncio
+import socket
 import struct
 import unittest
+from unittest.mock import AsyncMock, patch
 
 from virtual_gear_bridge import ftms, zwift
+from virtual_gear_bridge.apps import APPS
 from virtual_gear_bridge.apps.rouvy import ROUVY, identity_for
-from virtual_gear_bridge.dircon import encode_packet
+from virtual_gear_bridge.dircon import DirconServer, encode_packet
 from virtual_gear_bridge.model import SetGearRatio, SetGrade, Telemetry
-from virtual_gear_bridge.virtual_trainer import VirtualTrainer
+from virtual_gear_bridge.virtual_trainer import TrainerHost, VirtualTrainer
 
 
 class IdentityTests(unittest.TestCase):
@@ -118,3 +121,60 @@ class VirtualTrainerTests(unittest.IsolatedAsyncioTestCase):
             while not self.commands:
                 await asyncio.sleep(0.01)
         self.assertEqual(self.commands, [SetGrade(0)])
+
+
+class TrainerHostTests(unittest.IsolatedAsyncioTestCase):
+    """Changes the training app on a fixed port while the old one is connected."""
+
+    async def asyncSetUp(self):
+        with socket.create_server(("127.0.0.1", 0)) as free:
+            self.port = free.getsockname()[1]
+        advertise = patch.object(DirconServer, "advertise", AsyncMock())
+        advertise.start()
+        self.addCleanup(advertise.stop)
+        self.commands = []
+
+    def create(self, app):
+        return VirtualTrainer(app, self.commands.append, address="127.0.0.1", port=self.port)
+
+    async def test_switching_back_and_forth(self):
+        async with TrainerHost(self.create, APPS["rouvy"]) as host:
+            for key in ("zwift", "rouvy", "zwift"):
+                reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
+                writer.write(encode_packet(7, 1))
+                await reader.readexactly(6)
+                await host.use(APPS[key])
+                self.assertEqual(await asyncio.wait_for(reader.read(), 5), b"")  # disconnected
+                self.assertIs(host.trainer.app, APPS[key])
+                writer.close()
+            self.assertIn(SetGrade(0), self.commands)
+
+    async def test_failed_switch_keeps_the_old_app(self):
+        async with TrainerHost(self.create, APPS["rouvy"]) as host:
+            start = VirtualTrainer.start
+
+            async def fail_for_zwift(trainer):
+                if trainer.app.key == "zwift":
+                    raise OSError("no")
+                await start(trainer)
+
+            with patch.object(VirtualTrainer, "start", fail_for_zwift):
+                with self.assertRaises(OSError):
+                    await host.use(APPS["zwift"])
+            self.assertEqual(host.trainer.app.key, "rouvy")
+            _, writer = await asyncio.open_connection("127.0.0.1", self.port)
+            writer.close()
+
+
+class ZwiftAppTests(unittest.TestCase):
+    def test_device_info_answers_both_requests(self):
+        session = APPS["zwift"].session("0")
+        _, asked = session.handle(bytes.fromhex("000800"))
+        _, log_level = session.handle(bytes.fromhex("410805"))
+        self.assertEqual(asked, log_level)
+        self.assertIn(b"KICKR CORE", asked[0][1])
+
+    def test_identity(self):
+        identity = APPS["zwift"].identity("10.0.0.1", "Wahoo KICKR 0000")
+        self.assertRegex(identity.mac, "^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
+        self.assertIn("00001826-0000-1000-8000-00805F9B34FB", identity.advertised_uuids)
