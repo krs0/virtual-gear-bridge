@@ -2,6 +2,8 @@ import asyncio
 import unittest
 from unittest.mock import patch
 
+from bleak.exc import BleakError
+
 from virtual_gear_bridge import bridge as bridge_module
 from virtual_gear_bridge.bridge import Bridge
 from virtual_gear_bridge.gears import PhysicalGear
@@ -115,3 +117,15 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
             await settle()
         self.assertIsNone(self.bridge.telemetry)
         self.assertEqual(self.trainers[1].calls, [("weight", 83), ("wheel", 1035), ("grade", 4)])
+
+    async def test_technical_errors_stay_in_the_log(self):
+        def fail(*_):
+            raise BleakError("Characteristic a026e005 was not found!")
+
+        bridge = Bridge(fail, PhysicalGear(42, 14))
+        with self.assertLogs(bridge_module.LOG, "ERROR") as log:
+            running = asyncio.create_task(bridge.run())
+            await settle()
+            running.cancel()
+        self.assertIn("a026e005", log.output[0])
+        self.assertEqual(bridge.error, bridge_module.CONNECT_PROBLEM)

@@ -15,11 +15,23 @@ from typing import Protocol
 from bleak.exc import BleakError
 
 from .gears import PhysicalGear
-from .model import Command, SetGearRatio, SetGrade, SetPower, SetWeight, Telemetry
+from .model import (
+    Command,
+    SetGearRatio,
+    SetGrade,
+    SetPower,
+    SetWeight,
+    Telemetry,
+    TrainerNotFound,
+)
 
 LOG = logging.getLogger(__name__)
 
 RETRY_SECONDS = 2
+CONNECT_PROBLEM = (  # what people see; the log has the details
+    "Check that the KICKR isn't in use in another app, such as Zwift or Rouvy, "
+    "also on your phone."
+)
 DEFAULT_WEIGHT_KG = 83.0  # until the app sends its own
 
 
@@ -58,7 +70,7 @@ class Bridge:
         self.fixed_weight = weight_kg is not None  # then the app's weight is ignored
         self.app_weight: SetWeight | None = None  # None until the app sends it
         self.connected = False
-        self.error: str | None = None  # why the last attempt to connect failed
+        self.error: str | None = None  # why it is not connected, in plain words
         self._connect = connect
         self._wake = asyncio.Event()
 
@@ -91,8 +103,8 @@ class Bridge:
                     self.connected, self.error = True, None
                     await self._drive(trainer)
             except (BleakError, OSError) as error:
-                self.error = str(error) or type(error).__name__
-                LOG.error("KICKR unavailable: %s", self.error)
+                self.error = str(error) if isinstance(error, TrainerNotFound) else CONNECT_PROBLEM
+                LOG.error("KICKR unavailable: %s", str(error) or type(error).__name__)
             self.connected = False
             self.telemetry = None  # do not keep reporting the last power
             await asyncio.sleep(RETRY_SECONDS)

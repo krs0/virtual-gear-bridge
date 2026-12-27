@@ -8,7 +8,7 @@ from bleak import BleakClient, BleakScanner
 
 from . import ftms, wahoo
 from .gears import WHEEL_MM
-from .model import Telemetry
+from .model import Telemetry, TrainerNotFound
 
 LOG = logging.getLogger(__name__)
 
@@ -43,8 +43,8 @@ class Kickr:
         LOG.info("Looking for the KICKR...")
         device = await BleakScanner.find_device_by_filter(self._matches, timeout=SCAN_SECONDS)
         if device is None:
-            raise ConnectionError(
-                "KICKR not found. Check that it is plugged in, and close other apps that use it."
+            raise TrainerNotFound(
+                "Check that it is plugged in, and close other apps that use it."
             )
         self._client = BleakClient(device, disconnected_callback=lambda _: self._on_disconnect())
         await self._client.connect()

@@ -44,3 +44,7 @@ class SetWeight:
 
 
 Command = SetGrade | SetPower | SetGearRatio | SetWeight
+
+
+class TrainerNotFound(ConnectionError):
+    """Its text is shown to people as it is."""
