@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 382" role="img" aria-labelledby="title desc" font-family="'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14">
+  <title id="title">How Virtual Gear Bridge connects Rouvy to a KICKR V5</title>
+  <desc id="desc">The Zwift Click sends shift buttons to Rouvy over Bluetooth. Rouvy sends hill, gear and weight to the app over a network link inside the same laptop. The app sends hill, wheel size and weight to the KICKR over Bluetooth. Power, cadence and speed travel back from the KICKR through the app to Rouvy. Optionally, your own sensors send power or cadence straight to Rouvy.</desc>
+  <defs>
+    <marker id="go" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#ffcf33"/></marker>
+    <marker id="back" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#6fd08c"/></marker>
+    <g id="bluetooth">
+      <rect x="-9" y="-13" width="18" height="26" rx="9" fill="#2f7de1"/>
+      <path d="M-4.5-4.5 4.5 4.5 0 9V-9L4.5-4.5-4.5 4.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="wifi" fill="none" stroke="#5aa9ff" stroke-width="3" stroke-linecap="round">
+      <path d="M-14-3A20 20 0 0 1 14-3M-8.5 3A12 12 0 0 1 8.5 3"/><circle cy="9" r="1.5" fill="#5aa9ff"/>
+    </g>
+  </defs>
+  <rect width="1160" height="382" rx="16" fill="#16191c"/>
+
+  <rect x="280" y="32" width="600" height="318" rx="16" fill="#1b2024" stroke="#59646c" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="304" y="62" fill="#a3adb3" font-weight="600">Your Windows laptop</text>
+
+  <g fill="#262d32" stroke="#59646c" stroke-width="1.5">
+    <rect x="20" y="60" width="140" height="140" rx="12"/>
+    <rect x="20" y="220" width="140" height="130" rx="12" stroke-dasharray="5 5"/>
+    <rect x="304" y="90" width="160" height="230" rx="12"/>
+    <rect x="1000" y="90" width="140" height="230" rx="12"/>
+  </g>
+  <rect x="650" y="90" width="206" height="230" rx="12" fill="#262d32" stroke="#ffcf33" stroke-width="2"/>
+
+  <g fill="#f1f3ee" font-size="18" font-weight="600" text-anchor="middle">
+    <text x="90" y="154">Zwift Click</text>
+    <text x="90" y="292">Own sensors</text>
+    <text x="384" y="222">Rouvy</text>
+    <text x="753" y="122">Virtual Gear Bridge</text>
+    <text x="1070" y="222">KICKR V5</text>
+  </g>
+  <g fill="#a3adb3" text-anchor="middle">
+    <text x="90" y="178">+ and − buttons</text>
+    <text x="90" y="316">optional</text>
+    <text x="384" y="246">hills, gears and</text>
+    <text x="384" y="265">your avatar</text>
+    <text x="1070" y="246">makes the load,</text>
+    <text x="1070" y="265">measures power</text>
+  </g>
+
+  <g fill="none" stroke="#f1f3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 254h20l9-15 14 28 9-13h24"/>
+    <g stroke="#fc6719" transform="translate(0 -68)">
+      <circle cx="68" cy="172" r="15"/><path d="M61 172h14"/>
+      <circle cx="112" cy="172" r="15"/><path d="M105 172h14M112 165v14"/>
+    </g>
+    <path d="M344 182 372 142 388 164 398 152 424 182z"/>
+    <circle cx="1070" cy="160" r="28"/><circle cx="1070" cy="160" r="9" stroke="#fc6719" stroke-width="5"/><path d="M1052 182 1040 198M1088 182 1100 198"/>
+  </g>
+
+  <rect x="668" y="140" width="170" height="70" rx="8" fill="#16191c"/>
+  <text x="753" y="168" fill="#f1f3ee" font-weight="600" text-anchor="middle">Virtual trainer</text>
+  <text x="753" y="190" fill="#a3adb3" font-size="13" text-anchor="middle">“KICKR V5 Virtual”</text>
+  <rect x="668" y="230" width="170" height="70" rx="8" fill="#16191c"/>
+  <text x="753" y="258" fill="#f1f3ee" font-weight="600" text-anchor="middle">Translator</text>
+  <text x="753" y="280" fill="#ffcf33" font-size="13" text-anchor="middle">gear → wheel size</text>
+  <path d="M753 212v16" stroke="#59646c" stroke-width="2"/>
+
+  <g stroke="#ffcf33" stroke-width="3" marker-end="url(#go)">
+    <path d="M164 130H298"/><path d="M468 175H644"/><path d="M860 175H994"/>
+  </g>
+  <g stroke="#6fd08c" stroke-width="3" marker-end="url(#back)">
+    <path d="M996 255H862"/><path d="M646 255H470"/><path d="M164 285H298" stroke-dasharray="7 6"/>
+  </g>
+
+  <g text-anchor="middle" font-size="13">
+    <g fill="#ffcf33">
+      <text x="220" y="119">shift</text>
+      <text x="556" y="164">hill, gear, weight</text>
+      <text x="941" y="145">hill, weight,</text><text x="941" y="163">wheel size</text>
+    </g>
+    <g fill="#6fd08c">
+      <text x="556" y="278">power, cadence, speed</text>
+      <text x="220" y="274">power, cadence</text>
+      <text x="941" y="278">power, cadence,</text><text x="941" y="296">speed</text>
+    </g>
+    <text x="941" y="235" fill="#a3adb3">Wahoo + FTMS</text>
+    <text x="556" y="235" fill="#a3adb3">DirCon, inside your laptop</text>
+  </g>
+
+  <use href="#bluetooth" x="220" y="151"/>
+  <use href="#bluetooth" x="220" y="306"/>
+  <use href="#bluetooth" x="941" y="205"/>
+  <use href="#wifi" x="556" y="205"/>
+</svg>

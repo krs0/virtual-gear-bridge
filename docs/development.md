@@ -1,0 +1,86 @@
+# Options, testing and code
+
+[← Back to the README](../README.md)
+
+## Options
+
+Options go after `app`. For example, to ignore the weight in Rouvy:
+
+```powershell
+python -m virtual_gear_bridge app --weight 87
+```
+
+| To | Use |
+| --- | --- |
+| list all options | `python -m virtual_gear_bridge app --help` |
+| change the name Rouvy shows | `--name` after `app`, `virtual` or `ride` |
+| log every message | `-v` before the step: `python -m virtual_gear_bridge -v app` |
+
+## Test one link at a time
+
+These steps run without the window. **Ctrl+C** stops any of them and, where the KICKR is
+used, restores its normal wheel size.
+
+### 1. Rouvy to the virtual trainer
+
+Start this before Rouvy, then choose `KICKR V5 Virtual` as the smart trainer.
+
+```powershell
+python -m virtual_gear_bridge virtual
+```
+
+> [!WARNING]
+> Don't ride with this step: there is no real trainer behind it.
+
+### 2. The KICKR alone
+
+Close other apps that use it, then pedal and compare gears.
+
+```powershell
+python -m virtual_gear_bridge kickr --grade 2 --ratio 1.5
+```
+
+### 3. A full ride
+
+`--gear` is the chainring and cog your chain sits on. Without it, the window's setting is used.
+
+```powershell
+python -m virtual_gear_bridge ride --gear 42x14
+```
+
+## Code
+
+| Module | Job |
+| --- | --- |
+| `virtual_trainer.py` | the trainer Rouvy sees |
+| `dircon.py` | Bluetooth services over the network |
+| `zwift.py`, `ftms.py` | messages to and from Rouvy |
+| `model.py` | the commands and readings passed between modules |
+| `gears.py` | gear ratio to wheel size |
+| `bridge.py` | keeps the KICKR in the state Rouvy asked for |
+| `kickr.py`, `wahoo.py` | KICKR connection and commands |
+| `window.py`, `window.html` | the window, a page served only to this computer |
+| `settings.py` | remembers the gear in `.virtual-gear-bridge.json` in your home folder |
+| `cli.py` | the commands above |
+
+Run the tests:
+
+```powershell
+python -m unittest
+```
+
+## Build the installer
+
+Needs 64-bit Python and [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+
+```powershell
+winget install JRSoftware.InnoSetup
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+```
+
+The result is `dist\VirtualGearBridge-Setup-x64.exe`. The version comes from `pyproject.toml`.
+
+- It installs for the current user only, so it needs no administrator rights.
+- It refuses to install while the app is running, so a ride is never cut off.
+- The installed app has no terminal. It shows errors in a message box and writes
+  `virtual-gear-bridge.log` in the `%TEMP%` folder.

@@ -1,0 +1,108 @@
+# Virtual Gear Bridge
+
+**Virtual shifting in [Rouvy](https://rouvy.com) for the Wahoo KICKR V5**, the trainer Wahoo couldn't be bothered to add it to.
+
+![Zwift Click to Rouvy over Bluetooth, Rouvy to this app over a network link inside the laptop, and this app to the KICKR over Bluetooth](docs/how-it-works.svg)
+
+## Why this exists
+
+I tried two other apps first. Both do a lot more than this one, and that was the problem:
+
+- **[BikeControl](https://bikecontrol.app)** locks its virtual shifting behind the paid Pro
+  version: a subscription, or a much bigger one-time payment.
+- **[QZ](https://github.com/cagnulein/qdomyos-zwift)** was way too complex when I tried it. I
+  never got to a simple, working setup. But its open source code taught me how the Bluetooth
+  protocols work, and inspired how this app talks to the trainer. Thank you!
+
+So this app does **one thing**: virtual shifting in Rouvy on a KICKR V5. It's free, and there
+is almost nothing to set up. If you need more than that, I recommend either of the two apps
+above.
+
+## You need
+
+- **64-bit Windows** 10 or 11 with Bluetooth turned on
+- **Rouvy** on the same computer
+- **Wahoo KICKR V5** and **Zwift Click V2**
+
+> [!NOTE]
+> Don't add the KICKR or the Clicks in Windows' Bluetooth settings. The app finds the
+> KICKR, and Rouvy finds the Clicks.
+
+## Install
+
+### Option 1: the installer
+
+For most people.
+
+1. Download **`VirtualGearBridge-Setup-x64.exe`** from the [latest release](https://github.com/krs0/virtual-gear-bridge/releases/latest).
+2. Run it. The installer isn't signed, so Windows may say "Windows protected your PC".
+   Choose **More info**, then **Run anyway**.
+3. Open **Virtual Gear Bridge** from the Start menu.
+
+### Option 2: from Git
+
+For those who want to run or change the code. Needs [Python](https://www.python.org/downloads/)
+3.11 or newer and [Git](https://git-scm.com/downloads).
+
+```powershell
+git clone https://github.com/krs0/virtual-gear-bridge.git
+cd virtual-gear-bridge
+python -m pip install -e .
+python -m virtual_gear_bridge
+```
+
+You can also [build the installer yourself](docs/development.md#build-the-installer).
+
+## Ride
+
+1. **Plug in the KICKR.** Close other apps that use it, also on your phone.
+2. **Start this app** and wait until KICKR turns green.
+3. **Start Rouvy**, always after this app.
+4. **Wake the Clicks:** press a button on each.
+
+### First time only
+
+- **Windows Firewall** may ask about Virtual Gear Bridge. Click **Allow**.
+- **In the app**, open Settings (the cog wheel) and enter the front ring and rear cog your chain sits on.
+- **In Rouvy**, choose these devices:
+
+| Rouvy slot | Choose |
+| --- | --- |
+| Smart trainer | `KICKR V5 Virtual`, not the KICKR itself |
+| Power, Cadence | `KICKR V5 Virtual`, or your bike's own sensors |
+| Remote control | Zwift Click V2 |
+
+Then, on the smart trainer, turn on **Virtual Shifting** (it needs a paired Click) and open
+**Customize** next to it:
+
+| Setting | Choose |
+| --- | --- |
+| Shifting style | **Sequential:** one button for harder, one for easier |
+| Gear range | **Mixed Terrain (1x24):** has the easiest climbing gear, even easier than Climbing |
+| On-screen | On, to see the gear controls while you ride |
+
+### Good to know
+
+- **ERG workouts** don't need this app: Rouvy sets the watts, so gears don't matter. You can pair the KICKR directly for those.
+- **Weight** comes from your Rouvy profile.
+- **Closing the window** stops the app.
+- **Help** (the question mark) in the app has more on Rouvy's settings, the Click buttons and versions.
+
+## How it works
+
+The [diagram at the top](#virtual-gear-bridge) shows the whole system. Follow the arrows from
+left to right, and back:
+
+1. **You shift.** The Click tells Rouvy.
+2. **Rouvy picks the gear** and sends it, with the hill and your weight, to the virtual trainer in this app.
+3. **The app turns the gear into a wheel size.** With a smaller wheel, the KICKR thinks you ride slower, so pedalling gets easier.
+4. **Your power goes back** from the KICKR, through the app, to Rouvy.
+
+**[Read the full explanation](docs/how-it-works.md)**, with examples, protocols and limits.
+
+## More
+
+- [How it works in detail](docs/how-it-works.md)
+- [Options, testing and code](docs/development.md)
+
+Licensed under [MIT](LICENSE).

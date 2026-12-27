@@ -1,0 +1,83 @@
+import asyncio
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from virtual_gear_bridge import settings
+from virtual_gear_bridge.gears import PhysicalGear
+from virtual_gear_bridge.window import Window
+
+
+class WindowTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.changes = []
+
+        def change(values):
+            if "gear" not in values:
+                raise ValueError("no gear")
+            self.changes.append(values)
+
+        self.window = Window(lambda: {"power": 150}, change)
+        await self.window.__aenter__()
+        self.addAsyncCleanup(self.window.__aexit__)
+        self.host = self.window.url.removeprefix("http://")
+
+    async def request(self, line, body="", **headers):
+        headers = {"Host": self.host, "Content-Length": len(body), **headers}
+        reader, writer = await asyncio.open_connection(*self.host.split(":"))
+        head = "".join(f"{name}: {value}\r\n" for name, value in headers.items())
+        writer.write(f"{line} HTTP/1.1\r\n{head}\r\n{body}".encode())
+        self.addCleanup(writer.close)
+        return reader
+
+    async def status(self, *args, **headers):
+        reader = await self.request(*args, **headers)
+        return int((await reader.readline()).split()[1])
+
+    async def test_serves_the_page_and_live_state(self):
+        page = await (await self.request("GET /")).read()
+        self.assertIn(b"200 OK", page)
+        self.assertTrue(page.rstrip().endswith(b"</html>"))
+        stream = await self.request("GET /state")
+        await stream.readuntil(b"\r\n\r\n")
+        self.assertEqual(await stream.readline(), b'data: {"power": 150}\n')
+
+    async def test_accepts_changes_from_its_own_page(self):
+        body = '{"gear": "39x14"}'
+        self.assertEqual(await self.status("POST /change", body, Origin=self.window.url), 204)
+        self.assertEqual(self.changes, [{"gear": "39x14"}])
+        for bad in ("{}", "[]", "nonsense"):
+            self.assertEqual(await self.status("POST /change", bad, Origin=self.window.url), 400)
+
+    async def test_refuses_other_websites(self):
+        body = '{"gear": "39x14"}'
+        self.assertEqual(await self.status("POST /change", body, Origin="https://evil.test"), 403)
+        self.assertEqual(await self.status("POST /change", body), 403)
+        self.assertEqual(await self.status("GET /state", Host="evil.test"), 403)
+        self.assertEqual(self.changes, [])
+
+    async def test_edge_does_not_get_the_installers_compatibility_setting(self):
+        process = mock.Mock(wait=mock.AsyncMock(), returncode=0)
+        with (
+            mock.patch.dict(os.environ, {"__COMPAT_LAYER": "Installer", "KEPT": "1"}),
+            mock.patch("virtual_gear_bridge.window._find_edge", return_value="msedge.exe"),
+            mock.patch("asyncio.create_subprocess_exec", return_value=process) as start,
+        ):
+            await self.window.show()
+        environment = start.call_args.kwargs["env"]
+        self.assertNotIn("__COMPAT_LAYER", environment)
+        self.assertEqual(environment["KEPT"], "1")
+
+
+class SettingsTests(unittest.TestCase):
+    def test_remembers_the_gear(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "settings.json")
+            self.assertEqual(settings.load_gear(path), settings.DEFAULT_GEAR)
+            settings.save_gear(PhysicalGear(39, 14), path)
+            self.assertEqual(settings.load_gear(path), PhysicalGear(39, 14))
+            path.write_text("[]")
+            with self.assertLogs(settings.LOG, "WARNING"):
+                self.assertEqual(settings.load_gear(path), settings.DEFAULT_GEAR)
