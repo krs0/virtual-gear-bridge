@@ -12,6 +12,8 @@
     color-scheme: dark;
   }
   * { box-sizing: border-box; margin: 0; }
+  html { overflow: hidden; } /* the page never scrolls: fit() below makes it fit */
+  html, dialog { overscroll-behavior: none; }
   body {
     background: var(--asphalt); color: var(--chalk);
     font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
@@ -405,25 +407,32 @@
   for (const button of document.querySelectorAll(".close"))
     button.addEventListener("click", () => button.closest("dialog").close());
 
-  // Keep the window as tall as its content, so it needs no scrollbar. One appears only
-  // when the content really doesn't fit: on a small screen, or in a window made smaller.
-  let width = outerWidth;
-  const contentHeight = () => Math.ceil(document.body.getBoundingClientRect().height);
-  const scrollbar = () => {
-    document.documentElement.style.overflowY = contentHeight() > innerHeight + 2 ? "auto" : "hidden";
-  };
+  // The page never scrolls. The window is kept as tall as its content, and when that is
+  // not possible, on a small screen or in a window made smaller, the page shrinks to fit.
+  let width = outerWidth, fitted = 0;
+  function contentHeight() {
+    document.body.style.zoom = 1;
+    return Math.ceil(document.body.getBoundingClientRect().height);
+  }
+  function shrink() {
+    const content = contentHeight();
+    if (content > innerHeight + 2) document.body.style.zoom = innerHeight / content;
+  }
   function fit() {
-    const height = Math.min(screen.availHeight, contentHeight() + outerHeight - innerHeight);
-    if (outerHeight < screen.availHeight && Math.abs(height - outerHeight) > 1) { // not maximized
+    const content = contentHeight();
+    const height = Math.min(screen.availHeight, content + outerHeight - innerHeight);
+    // Shrinking also ends up here, but must not undo a size chosen by hand.
+    const changed = Math.abs(content - fitted) > 2; // less is only rounding
+    fitted = content;
+    if (changed && outerHeight < screen.availHeight && Math.abs(height - outerHeight) > 1) { // not maximized
       if (Math.abs(outerWidth - width) > 4) width = outerWidth; // less is only rounding
-      document.documentElement.style.overflowY = "hidden";
       resizeTo(width, height);
       const below = screenY + height - (screen.availTop ?? 0) - screen.availHeight;
       if (below > 0) moveBy(0, -below);
-    }
-    setTimeout(scrollbar, 300);
+      setTimeout(shrink, 300); // once the window has its new size
+    } else shrink();
   }
-  addEventListener("resize", () => setTimeout(scrollbar, 300));
+  addEventListener("resize", shrink);
   new ResizeObserver(fit).observe(document.body);
 
   draw(39, 14);
