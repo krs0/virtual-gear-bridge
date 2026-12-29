@@ -4,6 +4,10 @@
 
 **No fuss:** run the installer, pick your training app, enter your bike's gear, and ride.
 
+<p align="center">
+  <img src="docs/app.gif" width="380" alt="The app during a Zwift ride: the virtual gear goes from 4.84 to 3.74 while the chain turns and power, cadence and hill change">
+</p>
+
 ![Zwift Click to Rouvy or Zwift over Bluetooth, Rouvy or Zwift to this app over a network link inside the laptop, and this app to the KICKR over Bluetooth](docs/how-it-works.svg)
 
 ## Why this exists
@@ -63,6 +67,10 @@ You can also [build the installer yourself](docs/development.md#build-the-instal
 2. **Start this app**, choose Rouvy or Zwift at the top if you use both, and wait until KICKR turns green.
 3. **Start Rouvy or Zwift**, always after this app.
 4. **Wake the Clicks:** press a button on each.
+
+The app then shows the gear you feel, and your power, cadence and hill:
+
+<img src="docs/app.png" width="300" alt="The app in a Zwift ride: chain on 39x14, virtual gear 4.54, 340 W, 71 rpm, 0.9% hill">
 
 ### First time only
 
