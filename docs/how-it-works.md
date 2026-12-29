@@ -2,10 +2,10 @@
 
 [← Back to the README](../README.md)
 
-![The Click and optional sensors talk to Rouvy, Rouvy to this app, and this app to the KICKR](how-it-works.svg)
+![The Click and optional sensors talk to Rouvy or Zwift, Rouvy or Zwift to this app, and this app to the KICKR](how-it-works.svg)
 
-The app stands between Rouvy and the KICKR. Rouvy sees a trainer that supports gears; the
-KICKR only gets commands it understands.
+The app stands between your training app, Rouvy or Zwift, and the KICKR. The training app sees
+a trainer that supports gears; the KICKR only gets commands it understands.
 
 - [What happens when you shift](#what-happens-when-you-shift)
 - [Why send a wheel size?](#why-send-a-wheel-size)
@@ -16,17 +16,17 @@ KICKR only gets commands it understands.
 
 ## What happens when you shift
 
-1. **You press + or −.** The Zwift Click talks to Rouvy over Bluetooth. The app never sees
-   the buttons.
-2. **Rouvy picks the gear.** It sends the gear ratio, the hill and your weight to
-   `KICKR V5 Virtual`, the trainer this app pretends to be.
+1. **You press + or −.** The Zwift Click talks to Rouvy or Zwift over Bluetooth. This app
+   never sees the buttons.
+2. **Rouvy or Zwift picks the gear.** It sends the gear ratio, the hill and your weight to
+   the trainer this app pretends to be: `KICKR V5 Virtual` in Rouvy, `Wahoo KICKR 0000` in Zwift.
 3. **The app turns the gear into a wheel size** and sends it to the KICKR. The chain stays
    where it is.
 4. **The KICKR sets the load** for the hill by itself, using that wheel size.
 5. **Your power goes back.** The KICKR reports power, cadence and speed, and the app passes
-   them to Rouvy unchanged.
+   them to Rouvy or Zwift unchanged.
 
-Rouvy and the app run on the same computer, so their messages stay inside it. The computer
+The training app and this app run on the same computer, so their messages stay inside it. The computer
 must still be connected to your network, by cable or Wi-Fi.
 
 ## Why send a wheel size?
@@ -46,7 +46,7 @@ pedalling gets easier, just like in an easier gear.
 
 **Example:** chain on 39x14, 70 rpm, 5% hill, 87 kg for rider and bike.
 
-| Gear in Rouvy | Wheel sent to the KICKR | Speed the KICKR works out | Power for the climb |
+| Virtual gear | Wheel sent to the KICKR | Speed the KICKR works out | Power for the climb |
 | --- | --- | --- | --- |
 | **2.79**, same as 39x14 | 2070 mm | 24 km/h | about 290 W |
 | **1.20**, easier | 892 mm | 10 km/h | about 125 W |
@@ -62,12 +62,12 @@ wheel = 2070 mm × virtual gear ÷ real gear
 ```
 
 - **2070 mm** is the distance around a normal road wheel.
-- **Virtual gear** is the ratio Rouvy sends: wheel turns per pedal turn.
+- **Virtual gear** is the ratio Rouvy or Zwift sends: wheel turns per pedal turn.
 - **Real gear** is the chainring divided by the cog your chain sits on. For 39x14 it is 2.79.
 
 **Example:** chain on 39x14.
 
-| Gear in Rouvy | Wheel sent to the KICKR | On a hill it feels |
+| Virtual gear | Wheel sent to the KICKR | On a hill it feels |
 | --- | --- | --- |
 | **0.75**, the easiest | 557 mm | very light |
 | **1.20** | 892 mm | like 34x28 on a road bike |
@@ -93,10 +93,10 @@ meter or cadence sensor, choose it for **Power** or **Cadence** in Rouvy.
 
 | Link | Carries | Protocol |
 | --- | --- | --- |
-| Zwift Click → Rouvy | button presses | Zwift's own, over Bluetooth |
-| Your own sensors → Rouvy | power, cadence | standard Bluetooth sensor profiles |
-| Rouvy → app | gear, hill, weight | Zwift's trainer messages and FTMS, inside DirCon |
-| App → Rouvy | power, cadence, speed | Zwift's trainer messages and FTMS, inside DirCon |
+| Zwift Click → Rouvy or Zwift | button presses | Zwift's own, over Bluetooth |
+| Your own sensors → Rouvy or Zwift | power, cadence | standard Bluetooth sensor profiles |
+| Rouvy or Zwift → app | gear, hill, weight | Zwift's trainer messages and FTMS, inside DirCon |
+| App → Rouvy or Zwift | power, cadence, speed | Zwift's trainer messages and FTMS, inside DirCon |
 | App → KICKR | wheel size, hill, weight | Wahoo's own commands, over Bluetooth |
 | KICKR → app | power, cadence, speed | FTMS, over Bluetooth |
 
@@ -105,10 +105,10 @@ meter or cadence sensor, choose it for **Power** or **Cadence** in Rouvy.
 
 ## Limits
 
-- **Same computer:** Rouvy must run on the same computer as this app.
-- **New network address:** the trainer's hidden ID follows this computer's IP address. If
+- **Same computer:** Rouvy or Zwift must run on the same computer as this app.
+- **New network address (Rouvy only):** the trainer's hidden ID follows this computer's IP address. If
   the address changes, remove `KICKR V5 Virtual` in Rouvy and add it again.
-- **Fixed resistance:** rolling and wind resistance don't follow Rouvy. Only the hill, gear
+- **Fixed resistance:** rolling and wind resistance don't follow Rouvy or Zwift. Only the hill, gear
   and weight are passed on.
 - **No ERG workouts:** target watts are ignored. Pair the KICKR directly for those.
 - **Closing properly:** closing the window restores the KICKR's normal wheel size. If the app

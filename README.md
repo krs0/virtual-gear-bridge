@@ -1,10 +1,10 @@
 # Virtual Gear Bridge
 
-**Virtual shifting in [Rouvy](https://rouvy.com) for the Wahoo KICKR V5**, the trainer Wahoo couldn't be bothered to add it to.
+**Virtual shifting in Rouvy or Zwift for the Wahoo KICKR V5**, the premium trainer Wahoo couldn't be bothered to add it to.
 
 **No fuss:** run the installer, pick your training app, enter your bike's gear, and ride.
 
-![Zwift Click to Rouvy over Bluetooth, Rouvy to this app over a network link inside the laptop, and this app to the KICKR over Bluetooth](docs/how-it-works.svg)
+![Zwift Click to Rouvy or Zwift over Bluetooth, Rouvy or Zwift to this app over a network link inside the laptop, and this app to the KICKR over Bluetooth](docs/how-it-works.svg)
 
 ## Why this exists
 
@@ -17,19 +17,19 @@ problems, from overly complicated setup to unjustified costs:
   never got to a simple, working setup. But its open source code taught me how the Bluetooth
   protocols work, and inspired how this app talks to the trainer. Thank you!
 
-So this app does **one thing**: virtual shifting in Rouvy on a KICKR V5. It's free, and there
+So this app does **one thing**: virtual shifting in Rouvy or Zwift on a KICKR V5. It's free, and there
 is almost nothing to set up. If you need more than that, I recommend either of the two apps
 above.
 
 ## You need
 
 - **64-bit Windows** 10 or 11 with Bluetooth turned on
-- **Rouvy** on the same computer
+- **Rouvy** or **Zwift** on the same computer
 - **Wahoo KICKR V5** and **Zwift Click V2**
 
 > [!NOTE]
 > Don't add the KICKR or the Clicks in Windows' Bluetooth settings. The app finds the
-> KICKR, and Rouvy finds the Clicks.
+> KICKR, and Rouvy or Zwift finds the Clicks.
 
 ## Install
 
@@ -60,15 +60,17 @@ You can also [build the installer yourself](docs/development.md#build-the-instal
 ## Ride
 
 1. **Plug in the KICKR.** Close other apps that use it, also on your phone.
-2. **Start this app** and wait until KICKR turns green.
-3. **Start Rouvy**, always after this app.
+2. **Start this app**, choose Rouvy or Zwift at the top if you use both, and wait until KICKR turns green.
+3. **Start Rouvy or Zwift**, always after this app.
 4. **Wake the Clicks:** press a button on each.
 
 ### First time only
 
 - **Windows Firewall** may ask about Virtual Gear Bridge. Click **Allow**.
-- **In the app**, click the front ring and rear cog numbers on the gear picture and enter the teeth your chain sits on. This doesn't shift: it tells the app what your bike has, so Rouvy's gears feel right.
-- **In Rouvy**, choose these devices:
+- **In the app**, click the front ring and rear cog numbers on the gear picture and enter the teeth your chain sits on. This doesn't shift: it tells the app what your bike has, so the virtual gears feel right.
+- **In Rouvy or Zwift**, choose the devices below.
+
+#### In Rouvy
 
 | Rouvy slot | Choose |
 | --- | --- |
@@ -88,23 +90,35 @@ Then, on the smart trainer, turn on **Virtual Shifting** (it needs a paired Clic
 | Gear range | **Mixed Terrain (1x24):** has the easiest climbing gear, even easier than Climbing |
 | On-screen | On, to see the gear controls while you ride |
 
+#### In Zwift
+
+On the pairing screen, choose:
+
+| Zwift slot | Choose |
+| --- | --- |
+| Power, Cadence, Controllable | `Wahoo KICKR 0000`, the one with the network icon |
+| Controls | Zwift Click V2 |
+
+If Zwift picked the KICKR itself, unpair it: this app can't control it while Zwift holds it.
+
 ### Good to know
 
 - **ERG workouts** don't work through this app: it only does gears and hills. Close it and pair the KICKR directly for those.
-- **Weight** comes from your Rouvy profile. To set it yourself, start the app from a command line with `--weight`, for example `python -m virtual_gear_bridge app --weight 87`.
+- **Still grinding in gear 1 on steep hills?** Leave your chain where it is and enter a rear cog a few teeth smaller than your real one (for example 11 instead of 14): the app makes up for it by making every gear easier, including your hardest one.
+- **Weight** comes from your Rouvy or Zwift profile. To set it yourself, start the app from a command line with `--weight`, for example `python -m virtual_gear_bridge app --weight 87`.
 - **Closing the window** stops the app.
 - **Settings** (the cog wheel) turns off a training app you don't use.
-- **Help** (the question mark) in the app has more on Rouvy's settings, the Click buttons and versions.
+- **Help** (the question mark) in the app has more on the settings in Rouvy or Zwift, the Click buttons and versions.
 
 ## How it works
 
 The [diagram at the top](#virtual-gear-bridge) shows the whole system. Follow the arrows from
 left to right, and back:
 
-1. **You shift.** The Click tells Rouvy.
-2. **Rouvy picks the gear** and sends it, with the hill and your weight, to the virtual trainer in this app.
+1. **You shift.** The Click tells Rouvy or Zwift.
+2. **Rouvy or Zwift picks the gear** and sends it, with the hill and your weight, to the virtual trainer in this app.
 3. **The app turns the gear into a wheel size.** With a smaller wheel, the KICKR thinks you ride slower, so pedalling gets easier.
-4. **Your power goes back** from the KICKR, through the app, to Rouvy.
+4. **Your power goes back** from the KICKR, through the app, to Rouvy or Zwift.
 
 **[Read the full explanation](docs/how-it-works.md)**, with examples, protocols and limits.
 

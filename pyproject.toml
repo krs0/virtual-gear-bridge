@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "virtual-gear-bridge"
-version = "0.2.0"
-description = "Virtual shifting in Rouvy for a Wahoo KICKR V5"
+version = "1.0.0"
+description = "Virtual shifting in Rouvy or Zwift for a Wahoo KICKR V5"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 dependencies = ["bleak>=0.22", "zeroconf>=0.131"]

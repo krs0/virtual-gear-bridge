@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 382" role="img" aria-labelledby="title desc" font-family="'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14">
-  <title id="title">How Virtual Gear Bridge connects Rouvy to a KICKR V5</title>
-  <desc id="desc">The Zwift Click sends shift buttons to Rouvy over Bluetooth. Rouvy sends hill, gear and weight to the app over a network link inside the same laptop. The app sends hill, wheel size and weight to the KICKR over Bluetooth. Power, cadence and speed travel back from the KICKR through the app to Rouvy. Optionally, your own sensors send power or cadence straight to Rouvy.</desc>
+  <title id="title">How Virtual Gear Bridge connects Rouvy or Zwift to a KICKR V5</title>
+  <desc id="desc">The Zwift Click sends shift buttons to Rouvy or Zwift over Bluetooth. Rouvy or Zwift sends hill, gear and weight to the app over a network link inside the same laptop. The app sends hill, wheel size and weight to the KICKR over Bluetooth. Power, cadence and speed travel back from the KICKR through the app to Rouvy or Zwift. Optionally, your own sensors send power or cadence straight to Rouvy or Zwift.</desc>
   <defs>
     <marker id="go" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#ffcf33"/></marker>
     <marker id="back" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#6fd08c"/></marker>
@@ -28,7 +28,7 @@
   <g fill="#f1f3ee" font-size="18" font-weight="600" text-anchor="middle">
     <text x="90" y="154">Zwift Click</text>
     <text x="90" y="292">Own sensors</text>
-    <text x="384" y="222">Rouvy</text>
+    <text x="384" y="222">Rouvy or Zwift</text>
     <text x="753" y="122">Virtual Gear Bridge</text>
     <text x="1070" y="222">KICKR V5</text>
   </g>
@@ -53,7 +53,7 @@
 
   <rect x="668" y="140" width="170" height="70" rx="8" fill="#16191c"/>
   <text x="753" y="168" fill="#f1f3ee" font-weight="600" text-anchor="middle">Virtual trainer</text>
-  <text x="753" y="190" fill="#a3adb3" font-size="13" text-anchor="middle">“KICKR V5 Virtual”</text>
+  <text x="753" y="190" fill="#a3adb3" font-size="13" text-anchor="middle">seen by Rouvy or Zwift</text>
   <rect x="668" y="230" width="170" height="70" rx="8" fill="#16191c"/>
   <text x="753" y="258" fill="#f1f3ee" font-weight="600" text-anchor="middle">Translator</text>
   <text x="753" y="280" fill="#ffcf33" font-size="13" text-anchor="middle">gear → wheel size</text>

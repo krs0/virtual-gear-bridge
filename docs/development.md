@@ -4,7 +4,7 @@
 
 ## Options
 
-Options go after `app`. For example, to ignore the weight in Rouvy:
+Options go after `app`. For example, to ignore the weight in Rouvy or Zwift:
 
 ```powershell
 python -m virtual_gear_bridge app --weight 87
@@ -13,7 +13,7 @@ python -m virtual_gear_bridge app --weight 87
 | To | Use |
 | --- | --- |
 | list all options | `python -m virtual_gear_bridge app --help` |
-| change the name Rouvy shows | `--name` after `app`, `virtual` or `ride` |
+| change the name Rouvy or Zwift shows | `--name` after `app`, `virtual` or `ride` |
 | log every message | `-v` before the step: `python -m virtual_gear_bridge -v app` |
 
 ## Test one link at a time
